@@ -16,13 +16,13 @@ public final class EEBlocks {
 
     public static final DeferredBlock<WindGeneratorControllerBlock> WIND_GENERATOR_CONTROLLER = BLOCKS.registerBlock("wind_generator_controller",
             WindGeneratorControllerBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
     public static final DeferredBlock<WindGeneratorConnectorBlock> WIND_GENERATOR_CONNECTOR = BLOCKS.registerBlock("wind_generator_connector",
             WindGeneratorConnectorBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(4.0F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(4.0F, 6.0F).sound(SoundType.COPPER).requiresCorrectToolForDrops());
     public static final DeferredBlock<EnergyCellBlock> ENERGY_CELL = BLOCKS.registerBlock("energy_cell",
             EnergyCellBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(5.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(5.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
 
     private EEBlocks() {}
 

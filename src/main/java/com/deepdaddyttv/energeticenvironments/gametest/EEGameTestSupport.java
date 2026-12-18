@@ -20,7 +20,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 final class EEGameTestSupport {
     static final BlockPos CONTROLLER_POS = new BlockPos(4, 2, 4);
@@ -74,8 +75,14 @@ final class EEGameTestSupport {
         return total;
     }
 
-    static IEnergyStorage getBlockEnergyStorage(final GameTestHelper helper, final BlockPos relativePos, final Direction side) {
-        return helper.getLevel().getCapability(Capabilities.EnergyStorage.BLOCK, helper.absolutePos(relativePos), side);
+    static EnergyHandler getBlockEnergyStorage(final GameTestHelper helper, final BlockPos relativePos, final Direction side) {
+        return helper.getLevel().getCapability(Capabilities.Energy.BLOCK, helper.absolutePos(relativePos), side);
+    }
+
+    static boolean acceptsInsertion(final EnergyHandler handler) {
+        try (Transaction tx = Transaction.openRoot()) {
+            return handler.insert(1, tx) > 0;
+        }
     }
 
     static String describeTierOneScan(final GameTestHelper helper, final WindGeneratorControllerBlockEntity controller) {
@@ -116,7 +123,7 @@ final class EEGameTestSupport {
     }
 
     static WindGeneratorControllerBlockEntity getWindController(final GameTestHelper helper) {
-        final WindGeneratorControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER_POS);
+        final WindGeneratorControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER_POS, WindGeneratorControllerBlockEntity.class);
         if (controller == null) {
             throw new IllegalStateException("Missing wind generator controller block entity.");
         }
@@ -124,7 +131,7 @@ final class EEGameTestSupport {
     }
 
     static WindGeneratorConnectorBlockEntity getConnector(final GameTestHelper helper) {
-        final WindGeneratorConnectorBlockEntity connector = helper.getBlockEntity(CONNECTOR_POS);
+        final WindGeneratorConnectorBlockEntity connector = helper.getBlockEntity(CONNECTOR_POS, WindGeneratorConnectorBlockEntity.class);
         if (connector == null) {
             throw new IllegalStateException("Missing wind generator connector block entity.");
         }
@@ -132,7 +139,7 @@ final class EEGameTestSupport {
     }
 
     static EnergyCellBlockEntity getEnergyCell(final GameTestHelper helper) {
-        final EnergyCellBlockEntity energyCell = helper.getBlockEntity(ENERGY_CELL_POS);
+        final EnergyCellBlockEntity energyCell = helper.getBlockEntity(ENERGY_CELL_POS, EnergyCellBlockEntity.class);
         if (energyCell == null) {
             throw new IllegalStateException("Missing energy cell block entity.");
         }

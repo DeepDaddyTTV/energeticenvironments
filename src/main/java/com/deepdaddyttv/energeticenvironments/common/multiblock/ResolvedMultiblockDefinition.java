@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 
 public record ResolvedMultiblockDefinition(
-        ResourceLocation id,
+        Identifier id,
         MultiblockDefinition definition,
         List<ResolvedStructureCell> cells,
         List<BlockPos> connectorPositions,
@@ -20,7 +20,7 @@ public record ResolvedMultiblockDefinition(
         int totalPlacements,
         BlockPos probePosition
 ) {
-    public static ResolvedMultiblockDefinition resolve(final ResourceLocation id, final MultiblockDefinition definition) {
+    public static ResolvedMultiblockDefinition resolve(final Identifier id, final MultiblockDefinition definition) {
         if (definition.layers().isEmpty()) {
             throw new IllegalArgumentException("Multiblock " + id + " has no layers");
         }
@@ -110,7 +110,7 @@ public record ResolvedMultiblockDefinition(
     }
 
     public Block controllerBlock() {
-        return BuiltInRegistries.BLOCK.get(definition.controllerBlock());
+        return BuiltInRegistries.BLOCK.getValue(definition.controllerBlock());
     }
 
     public Map<MaterialGroup, Integer> createZeroedGroupMap() {

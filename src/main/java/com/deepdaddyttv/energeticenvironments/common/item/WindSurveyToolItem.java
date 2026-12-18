@@ -23,13 +23,13 @@ public final class WindSurveyToolItem extends Item {
             final boolean skyVisible = level.canSeeSky(probe);
             final boolean raining = level.isRainingAt(probe);
             final boolean thundering = level.isThundering() && raining;
-            context.getPlayer().displayClientMessage(Component.translatable(
+            context.getPlayer().sendOverlayMessage(Component.translatable(
                     "item.energeticenvironments.wind_survey_tool.readout",
                     probe.getY(),
                     skyVisible ? Component.translatable("ui.energeticenvironments.yes") : Component.translatable("ui.energeticenvironments.no"),
                     raining ? Component.translatable("ui.energeticenvironments.yes") : Component.translatable("ui.energeticenvironments.no"),
                     thundering ? Component.translatable("ui.energeticenvironments.yes") : Component.translatable("ui.energeticenvironments.no")
-            ), true);
+            ));
         }
         return InteractionResult.SUCCESS;
     }

@@ -7,17 +7,20 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 public final class WindGeneratorConnectorBlockEntity extends BlockEntity {
     @Nullable
     private BlockPos controllerPos;
-    private final IEnergyStorage energyProxy = new EnergyProxy();
+    private final EnergyHandler energyProxy = new EnergyProxy();
 
     public WindGeneratorConnectorBlockEntity(final BlockPos pos, final BlockState blockState) {
         super(EEBlockEntities.WIND_GENERATOR_CONNECTOR.get(), pos, blockState);
@@ -39,7 +42,7 @@ public final class WindGeneratorConnectorBlockEntity extends BlockEntity {
     }
 
     @Nullable
-    public IEnergyStorage getEnergyHandler() {
+    public EnergyHandler getEnergyHandler() {
         return getController() == null ? null : energyProxy;
     }
 
@@ -55,17 +58,17 @@ public final class WindGeneratorConnectorBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(final ValueOutput output) {
+        super.saveAdditional(output);
         if (controllerPos != null) {
-            tag.putLong("controller_pos", controllerPos.asLong());
+            output.putLong("controller_pos", controllerPos.asLong());
         }
     }
 
     @Override
-    protected void loadAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        controllerPos = tag.contains("controller_pos") ? BlockPos.of(tag.getLong("controller_pos")) : null;
+    protected void loadAdditional(final ValueInput input) {
+        super.loadAdditional(input);
+        controllerPos = input.getLong("controller_pos").map(BlockPos::of).orElse(null);
     }
 
     @Override
@@ -78,38 +81,28 @@ public final class WindGeneratorConnectorBlockEntity extends BlockEntity {
         return ClientboundBlockEntityDataPacket.create(this);
     }
 
-    private final class EnergyProxy implements IEnergyStorage {
+    private final class EnergyProxy implements EnergyHandler {
         @Override
-        public int getEnergyStored() {
+        public long getAmountAsLong() {
             final WindGeneratorControllerBlockEntity controller = getController();
             return controller == null ? 0 : controller.getStoredEnergy();
         }
 
         @Override
-        public int getMaxEnergyStored() {
+        public long getCapacityAsLong() {
             final WindGeneratorControllerBlockEntity controller = getController();
             return controller == null ? 0 : controller.getEnergyCapacity();
         }
 
         @Override
-        public int receiveEnergy(final int amount, final boolean simulate) {
+        public int insert(final int amount, final TransactionContext transaction) {
             return 0;
         }
 
         @Override
-        public int extractEnergy(final int amount, final boolean simulate) {
+        public int extract(final int amount, final TransactionContext transaction) {
             final WindGeneratorControllerBlockEntity controller = getController();
-            return controller == null ? 0 : controller.extractThroughConnector(amount, simulate);
-        }
-
-        @Override
-        public boolean canExtract() {
-            return true;
-        }
-
-        @Override
-        public boolean canReceive() {
-            return false;
+            return controller == null ? 0 : controller.extractThroughConnector(amount, transaction);
         }
     }
 }

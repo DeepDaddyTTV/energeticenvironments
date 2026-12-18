@@ -23,7 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.SimpleContainer;
@@ -38,6 +38,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
 public final class WindGeneratorControllerBlockEntity extends BlockEntity implements MenuProvider, Container {
     public static final int CONTAINER_SIZE = 36;
@@ -97,7 +100,7 @@ public final class WindGeneratorControllerBlockEntity extends BlockEntity implem
     private int selectedTierIndex;
     private boolean formed;
     @Nullable
-    private ResourceLocation activeDefinitionId;
+    private Identifier activeDefinitionId;
     private int tickCounter;
     private int lastGeneration;
     private int completionPercent;
@@ -132,12 +135,12 @@ public final class WindGeneratorControllerBlockEntity extends BlockEntity implem
         return menuData;
     }
 
-    public int extractThroughConnector(final int amount, final boolean simulate) {
+    public int extractThroughConnector(final int amount, final TransactionContext transaction) {
         final ResolvedMultiblockDefinition active = getActiveDefinition();
         if (!formed || active == null) {
             return 0;
         }
-        return energyStorage.extractEnergy(Math.min(amount, active.definition().tier().maxOutput()), simulate);
+        return energyStorage.extract(Math.min(amount, active.definition().tier().maxOutput()), transaction);
     }
 
     public void onRemoved() {
@@ -170,14 +173,14 @@ public final class WindGeneratorControllerBlockEntity extends BlockEntity implem
     }
 
     @Override
-    protected void saveAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(final ValueOutput tag) {
+        super.saveAdditional(tag);
 
         final NonNullList<ItemStack> items = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             items.set(slot, inventory.getItem(slot));
         }
-        ContainerHelper.saveAllItems(tag, items, registries);
+        ContainerHelper.saveAllItems(tag, items);
 
         tag.putInt("selected_tier_index", selectedTierIndex);
         tag.putBoolean("formed", formed);
@@ -188,21 +191,21 @@ public final class WindGeneratorControllerBlockEntity extends BlockEntity implem
     }
 
     @Override
-    protected void loadAdditional(final CompoundTag tag, final HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(final ValueInput tag) {
+        super.loadAdditional(tag);
         inventory.clearContent();
 
         final NonNullList<ItemStack> items = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag, items, registries);
+        ContainerHelper.loadAllItems(tag, items);
         for (int slot = 0; slot < items.size(); slot++) {
             inventory.setItem(slot, items.get(slot));
         }
 
-        selectedTierIndex = Math.max(0, tag.getInt("selected_tier_index"));
-        formed = tag.getBoolean("formed");
-        energyStorage.loadStoredEnergy(tag.getInt("energy"));
-        final String definitionId = tag.getString("active_definition");
-        activeDefinitionId = definitionId.isBlank() ? null : ResourceLocation.tryParse(definitionId);
+        selectedTierIndex = Math.max(0, tag.getIntOr("selected_tier_index", 0));
+        formed = tag.getBooleanOr("formed", false);
+        energyStorage.loadStoredEnergy(tag.getIntOr("energy", 0));
+        final String definitionId = tag.getStringOr("active_definition", "");
+        activeDefinitionId = definitionId.isBlank() ? null : Identifier.tryParse(definitionId);
     }
 
     @Override

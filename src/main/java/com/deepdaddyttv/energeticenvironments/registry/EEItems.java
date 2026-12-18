@@ -16,7 +16,7 @@ public final class EEItems {
     public static final DeferredItem<BlockItem> ENERGY_CELL = ITEMS.registerSimpleBlockItem(EEBlocks.ENERGY_CELL);
     public static final DeferredItem<WindSurveyToolItem> WIND_SURVEY_TOOL = ITEMS.registerItem("wind_survey_tool",
             WindSurveyToolItem::new,
-            new Item.Properties().stacksTo(1));
+            p -> p.stacksTo(1));
 
     private EEItems() {}
 

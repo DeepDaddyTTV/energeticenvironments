@@ -1,6 +1,7 @@
 package com.deepdaddyttv.energeticenvironments;
 
 import com.deepdaddyttv.energeticenvironments.common.multiblock.MultiblockDefinitionManager;
+import com.deepdaddyttv.energeticenvironments.gametest.EEGameTests;
 import com.deepdaddyttv.energeticenvironments.registry.EEBlockEntities;
 import com.deepdaddyttv.energeticenvironments.registry.EEBlocks;
 import com.deepdaddyttv.energeticenvironments.registry.EEItems;
@@ -22,6 +23,7 @@ public final class EnergeticEnvironments {
         EEItems.register(modEventBus);
         EEBlockEntities.register(modEventBus);
         EEMenus.register(modEventBus);
+        EEGameTests.register(modEventBus);
         modEventBus.addListener(EEBlockEntities::registerCapabilities);
         NeoForge.EVENT_BUS.addListener(MultiblockDefinitionManager::registerReloadListener);
         LOGGER.info("{} bootstrap initialized.", MOD_NAME);

@@ -5,12 +5,12 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public record MultiblockDefinition(
-        ResourceLocation family,
+        Identifier family,
         TierDefinition tier,
-        ResourceLocation controllerBlock,
+        Identifier controllerBlock,
         List<ConnectorDefinition> connectors,
         AutoBuildRuleSet autoBuild,
         List<EnvironmentModifierDefinition> environment,
@@ -23,9 +23,9 @@ public record MultiblockDefinition(
     );
 
     public static final Codec<MultiblockDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("family").forGetter(MultiblockDefinition::family),
+            Identifier.CODEC.fieldOf("family").forGetter(MultiblockDefinition::family),
             TierDefinition.CODEC.fieldOf("tier").forGetter(MultiblockDefinition::tier),
-            ResourceLocation.CODEC.fieldOf("controller_block").forGetter(MultiblockDefinition::controllerBlock),
+            Identifier.CODEC.fieldOf("controller_block").forGetter(MultiblockDefinition::controllerBlock),
             Codec.list(ConnectorDefinition.CODEC).optionalFieldOf("connectors", List.of()).forGetter(MultiblockDefinition::connectors),
             AutoBuildRuleSet.CODEC.optionalFieldOf("auto_build", new AutoBuildRuleSet(true, 256)).forGetter(MultiblockDefinition::autoBuild),
             Codec.list(EnvironmentModifierDefinition.CODEC).optionalFieldOf("environment", List.of()).forGetter(MultiblockDefinition::environment),

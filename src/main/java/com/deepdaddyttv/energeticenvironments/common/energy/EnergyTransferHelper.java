@@ -4,50 +4,25 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandlerUtil;
 
 public final class EnergyTransferHelper {
     private EnergyTransferHelper() {}
 
-    public static int pushEnergyToNeighbors(final Level level, final BlockPos sourcePos, final IEnergyStorage source, final int maxTransfer) {
+    public static int pushEnergyToNeighbors(final Level level, final BlockPos sourcePos, final EnergyHandler source, final int maxTransfer) {
         int moved = 0;
-        int remaining = maxTransfer;
-
         for (final Direction direction : Direction.values()) {
+            final int remaining = maxTransfer - moved;
             if (remaining <= 0) {
                 break;
             }
-
-            final BlockPos targetPos = sourcePos.relative(direction);
-            final IEnergyStorage target = level.getCapability(Capabilities.EnergyStorage.BLOCK, targetPos, direction.getOpposite());
-            if (target == null || !target.canReceive()) {
+            final EnergyHandler target = level.getCapability(Capabilities.Energy.BLOCK, sourcePos.relative(direction), direction.getOpposite());
+            if (target == null) {
                 continue;
             }
-
-            final int accepted = target.receiveEnergy(remaining, true);
-            if (accepted <= 0) {
-                continue;
-            }
-
-            final int extracted = source.extractEnergy(accepted, false);
-            if (extracted <= 0) {
-                continue;
-            }
-
-            final int inserted = target.receiveEnergy(extracted, false);
-            if (inserted <= 0) {
-                source.receiveEnergy(extracted, false);
-                continue;
-            }
-
-            if (inserted < extracted) {
-                source.receiveEnergy(extracted - inserted, false);
-            }
-
-            remaining -= inserted;
-            moved += inserted;
+            moved += EnergyHandlerUtil.move(source, target, remaining, null);
         }
-
         return moved;
     }
 }

@@ -14,12 +14,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 
-public final class MultiblockDefinitionReloadListener extends SimplePreparableReloadListener<Map<ResourceLocation, JsonElement>> {
+public final class MultiblockDefinitionReloadListener extends SimplePreparableReloadListener<Map<Identifier, JsonElement>> {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private final MultiblockDefinitionManager manager;
@@ -29,8 +29,8 @@ public final class MultiblockDefinitionReloadListener extends SimplePreparableRe
     }
 
     @Override
-    protected Map<ResourceLocation, JsonElement> prepare(final ResourceManager resourceManager, final ProfilerFiller profiler) {
-        final Map<ResourceLocation, JsonElement> json = new HashMap<>();
+    protected Map<Identifier, JsonElement> prepare(final ResourceManager resourceManager, final ProfilerFiller profiler) {
+        final Map<Identifier, JsonElement> json = new HashMap<>();
         final FileToIdConverter converter = FileToIdConverter.json(EEConstants.DATA_MULTIBLOCK_DIRECTORY);
         converter.listMatchingResources(resourceManager).forEach((file, resource) -> {
             try (var reader = resource.openAsReader()) {
@@ -43,10 +43,10 @@ public final class MultiblockDefinitionReloadListener extends SimplePreparableRe
     }
 
     @Override
-    protected void apply(final Map<ResourceLocation, JsonElement> objects, final ResourceManager resourceManager, final ProfilerFiller profiler) {
-        final Map<ResourceLocation, ResolvedMultiblockDefinition> loaded = new HashMap<>();
-        for (final Map.Entry<ResourceLocation, JsonElement> entry : objects.entrySet()) {
-            final ResourceLocation id = entry.getKey();
+    protected void apply(final Map<Identifier, JsonElement> objects, final ResourceManager resourceManager, final ProfilerFiller profiler) {
+        final Map<Identifier, ResolvedMultiblockDefinition> loaded = new HashMap<>();
+        for (final Map.Entry<Identifier, JsonElement> entry : objects.entrySet()) {
+            final Identifier id = entry.getKey();
             try {
                 final MultiblockDefinition definition = MultiblockDefinition.CODEC.parse(JsonOps.INSTANCE, entry.getValue()).getOrThrow();
                 loaded.put(id, ResolvedMultiblockDefinition.resolve(id, definition));

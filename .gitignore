@@ -38,3 +38,10 @@ run/
 **/src/generated/**/.cache/
 repo/
 !**/src/**/repo/
+
+### Build outputs, logs and local files ###
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.log
+logs/
+crash-reports/

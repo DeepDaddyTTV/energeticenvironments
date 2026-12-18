@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "energeticenvironments:item/wind_generator_controller"
+  }
+}

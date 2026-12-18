@@ -3,7 +3,7 @@ package com.deepdaddyttv.energeticenvironments.client.screen;
 import com.deepdaddyttv.energeticenvironments.common.EEConstants;
 import com.deepdaddyttv.energeticenvironments.common.menu.WindGeneratorControllerMenu;
 import com.deepdaddyttv.energeticenvironments.common.multiblock.MaterialGroup;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -15,9 +15,7 @@ public final class WindGeneratorControllerScreen extends AbstractContainerScreen
     private static final int SIDE_PANEL_WIDTH = 64;
 
     public WindGeneratorControllerScreen(final WindGeneratorControllerMenu menu, final Inventory playerInventory, final Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 248;
-        this.imageHeight = 114 + WindGeneratorControllerMenu.CONTAINER_ROWS * 18;
+        super(menu, playerInventory, title, 248, 114 + WindGeneratorControllerMenu.CONTAINER_ROWS * 18);
         this.inventoryLabelY = this.imageHeight - 94;
         this.titleLabelY = 6;
     }
@@ -44,7 +42,8 @@ public final class WindGeneratorControllerScreen extends AbstractContainerScreen
     }
 
     @Override
-    protected void renderBg(final GuiGraphics guiGraphics, final float partialTick, final int mouseX, final int mouseY) {
+    public void extractBackground(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY, final float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         guiGraphics.fill(leftPos, topPos, leftPos + 176, topPos + imageHeight, 0xFF2B2A2E);
         guiGraphics.fill(leftPos + 1, topPos + 1, leftPos + 175, topPos + imageHeight - 1, 0xFF3A3940);
         for (int row = 0; row < WindGeneratorControllerMenu.CONTAINER_ROWS; row++) {
@@ -71,27 +70,27 @@ public final class WindGeneratorControllerScreen extends AbstractContainerScreen
     }
 
     @Override
-    protected void renderLabels(final GuiGraphics guiGraphics, final int mouseX, final int mouseY) {
-        guiGraphics.drawString(font, title, titleLabelX, titleLabelY, 0x404040, false);
-        guiGraphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+    protected void extractLabels(final GuiGraphicsExtractor guiGraphics, final int mouseX, final int mouseY) {
+        guiGraphics.text(font, title, titleLabelX, titleLabelY, 0xFF404040, false);
+        guiGraphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);
 
         final int textX = SIDE_PANEL_X + 2;
         int y = 74;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.selected_tier", menu.getSelectedTier()), textX, y, 0xFFFFFF, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.selected_tier", menu.getSelectedTier()), textX, y, 0xFFFFFFFF, false);
         y += 10;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.active_tier", menu.getActiveTier()), textX, y, 0xFFFFFF, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.active_tier", menu.getActiveTier()), textX, y, 0xFFFFFFFF, false);
         y += 10;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.formed", yesNo(menu.isFormed())), textX, y, 0xFFFFFF, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.formed", yesNo(menu.isFormed())), textX, y, 0xFFFFFFFF, false);
         y += 10;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.build_ready", yesNo(menu.isBuildReady())), textX, y, 0xFFFFFF, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.build_ready", yesNo(menu.isBuildReady())), textX, y, 0xFFFFFFFF, false);
         y += 10;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.integrity", menu.getCompletionPercent()), textX, y, 0xFFFFFF, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.integrity", menu.getCompletionPercent()), textX, y, 0xFFFFFFFF, false);
         y += 10;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.obstructions", menu.getObstructionCount()), textX, y, 0xFFFFFF, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.obstructions", menu.getObstructionCount()), textX, y, 0xFFFFFFFF, false);
         y += 10;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.generation", menu.getGeneration()), textX, y, 0xB6FFB3, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.generation", menu.getGeneration()), textX, y, 0xFFB6FFB3, false);
         y += 10;
-        guiGraphics.drawString(font, Component.translatable("ui.energeticenvironments.energy", menu.getEnergyStored(), menu.getEnergyCapacity()), textX, y, 0x7FD4FF, false);
+        guiGraphics.text(font, Component.translatable("ui.energeticenvironments.energy", menu.getEnergyStored(), menu.getEnergyCapacity()), textX, y, 0xFF7FD4FF, false);
         y += 14;
         drawMaterialLine(guiGraphics, MaterialGroup.TOWER, textX, y);
         y += 10;
@@ -102,12 +101,12 @@ public final class WindGeneratorControllerScreen extends AbstractContainerScreen
         drawMaterialLine(guiGraphics, MaterialGroup.CONNECTOR, textX, y);
     }
 
-    private void drawMaterialLine(final GuiGraphics guiGraphics, final MaterialGroup group, final int x, final int y) {
-        guiGraphics.drawString(font,
+    private void drawMaterialLine(final GuiGraphicsExtractor guiGraphics, final MaterialGroup group, final int x, final int y) {
+        guiGraphics.text(font,
                 Component.translatable(group.translationKey()).append(": " + menu.getAvailable(group) + "/" + menu.getRequired(group)),
                 x,
                 y,
-                menu.getAvailable(group) >= menu.getRequired(group) ? 0xA7F3A1 : 0xFFB36B,
+                menu.getAvailable(group) >= menu.getRequired(group) ? 0xFFA7F3A1 : 0xFFFFB36B,
                 false);
     }
 
@@ -115,10 +114,4 @@ public final class WindGeneratorControllerScreen extends AbstractContainerScreen
         return Component.translatable(value ? "ui.energeticenvironments.yes" : "ui.energeticenvironments.no");
     }
 
-    @Override
-    public void render(final GuiGraphics guiGraphics, final int mouseX, final int mouseY, final float partialTick) {
-        renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        renderTooltip(guiGraphics, mouseX, mouseY);
-    }
 }

@@ -15,11 +15,11 @@ public final class EEBlockEntities {
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, EnergeticEnvironments.MOD_ID);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WindGeneratorControllerBlockEntity>> WIND_GENERATOR_CONTROLLER =
-            BLOCK_ENTITIES.register("wind_generator_controller", () -> BlockEntityType.Builder.of(WindGeneratorControllerBlockEntity::new, EEBlocks.WIND_GENERATOR_CONTROLLER.get()).build(null));
+            BLOCK_ENTITIES.register("wind_generator_controller", () -> new BlockEntityType<>(WindGeneratorControllerBlockEntity::new, EEBlocks.WIND_GENERATOR_CONTROLLER.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WindGeneratorConnectorBlockEntity>> WIND_GENERATOR_CONNECTOR =
-            BLOCK_ENTITIES.register("wind_generator_connector", () -> BlockEntityType.Builder.of(WindGeneratorConnectorBlockEntity::new, EEBlocks.WIND_GENERATOR_CONNECTOR.get()).build(null));
+            BLOCK_ENTITIES.register("wind_generator_connector", () -> new BlockEntityType<>(WindGeneratorConnectorBlockEntity::new, EEBlocks.WIND_GENERATOR_CONNECTOR.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EnergyCellBlockEntity>> ENERGY_CELL =
-            BLOCK_ENTITIES.register("energy_cell", () -> BlockEntityType.Builder.of(EnergyCellBlockEntity::new, EEBlocks.ENERGY_CELL.get()).build(null));
+            BLOCK_ENTITIES.register("energy_cell", () -> new BlockEntityType<>(EnergyCellBlockEntity::new, EEBlocks.ENERGY_CELL.get()));
 
     private EEBlockEntities() {}
 
@@ -28,7 +28,7 @@ public final class EEBlockEntities {
     }
 
     public static void registerCapabilities(final RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, WIND_GENERATOR_CONNECTOR.get(), (blockEntity, side) -> blockEntity.getEnergyHandler());
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ENERGY_CELL.get(), (blockEntity, side) -> blockEntity.getEnergyHandler());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, WIND_GENERATOR_CONNECTOR.get(), (blockEntity, side) -> blockEntity.getEnergyHandler());
+        event.registerBlockEntity(Capabilities.Energy.BLOCK, ENERGY_CELL.get(), (blockEntity, side) -> blockEntity.getEnergyHandler());
     }
 }

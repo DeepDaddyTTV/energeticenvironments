@@ -2,14 +2,14 @@
 
 Energetic Environments is a NeoForge technology mod for modern Minecraft focused on large-scale, multiblock-driven infrastructure. The mod is built around turning the world itself into an industrial input: wind, heat, fluids, terrain, weather, and biome conditions become part of your power and resource network instead of background scenery.
 
-This repository is the initial foundation for the project and now targets a compatibility-first `1.21.x` strategy with primary support on the stable `1.21.1` NeoForge line:
+This branch (`26.1`) is the main development line:
 
-- Minecraft `1.21.1`
-- NeoForge `21.1.219`
-- Java `21`
+- Minecraft `26.1.2`
+- NeoForge `26.1.2.130`
+- Java `25`
 - License: MIT
 
-The codebase is being kept conservative so it is easier to validate on other `1.21.x` environments later, but `1.21.1` is the primary supported baseline and the version we will target first when testing and debugging.
+Every feature and fix lands here first and is then ported to the other version lines, each on its own branch: Fabric 26.1.2, NeoForge and Fabric for 26.2, 26.3 and 26.4, and NeoForge and Fabric 1.21.1.
 
 ## Design Direction
 
@@ -27,7 +27,7 @@ Planned examples include environmental harvesters, large rotating or fluid-drive
 
 This starter commit includes:
 
-- A clean NeoForge ModDevGradle setup centered on `1.21.1` with a broad-compatibility posture for `1.21.x`
+- A NeoForge ModDevGradle setup for Minecraft `26.1.2`
 - GitHub Actions build automation
 - Initial mod metadata for Energetic Environments
 - A minimal Java entrypoint ready for block, item, menu, recipe, and datagen expansion
@@ -37,7 +37,7 @@ This starter commit includes:
 
 Requirements:
 
-- JDK `21`
+- JDK `25` (Gradle can provision it automatically)
 - A Gradle-capable shell environment
 
 Common tasks:
@@ -64,11 +64,7 @@ The project is being set up for compatibility-first development on NeoForge rath
 - Future-friendly integration points for recipes, automation, and addon support
 - Conservative baseline choices that make collaboration and maintenance easier
 
-In practice, that means:
-
-- Primary support and first-line testing on Minecraft `1.21.1`
-- Avoiding unnecessary dependencies on patch-specific APIs where possible
-- Expanding validated support across `1.21.x` only after explicit test coverage on those lines
+Build output is named `energeticenvironments-<version>-<loader>-<minecraft>.jar`, for example `energeticenvironments-0.1.0-neoforge-26.1.2.jar`.
 
 ## Publishing and Contribution
 
