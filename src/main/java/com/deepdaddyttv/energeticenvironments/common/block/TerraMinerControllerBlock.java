@@ -4,17 +4,16 @@ import com.deepdaddyttv.energeticenvironments.common.blockentity.TerraMinerContr
 import com.deepdaddyttv.energeticenvironments.common.multiblock.ResolvedMultiblockDefinition;
 import com.deepdaddyttv.energeticenvironments.common.multiblock.TerraMinerPreview;
 import com.deepdaddyttv.energeticenvironments.registry.EEBlocks;
+import com.deepdaddyttv.energeticenvironments.registry.EEItems;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -156,12 +155,9 @@ public final class TerraMinerControllerBlock extends Block implements EntityBloc
         }
     }
 
-    /** The controller item set to build one tier, as listed in the creative tab. */
+    /** The controller item that builds one tier, as listed in the creative tab. */
     public static ItemStack stackForTier(final int tier) {
-        final ItemStack stack = new ItemStack(EEBlocks.TERRA_MINER_CONTROLLER.get());
-        stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(TIER, tier));
-        stack.set(DataComponents.ITEM_NAME, Component.translatable("block.energeticenvironments.terra_miner_controller.tier", name(tier)));
-        return stack;
+        return new ItemStack(EEItems.terraMinerController(tier));
     }
 
     @Override
