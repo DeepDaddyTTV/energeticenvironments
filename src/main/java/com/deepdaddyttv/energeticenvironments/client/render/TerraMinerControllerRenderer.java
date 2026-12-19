@@ -121,7 +121,7 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         final int star = state.tier == 4 ? model.indexOf(STAR_PART) : -1;
         for (int i = 0; i < model.partCount(); i++) {
             final MachineModel.Part part = model.part(i);
-            if (part.quadCount() == 0 || star >= 0 && STAR_STAND_INS.contains(part.name())) {
+            if (part.quadCount() == 0 || star >= 0 && STAR_STAND_INS.contains(part.name()) || MachineEffects.squashedFlat(pose[i])) {
                 continue;
             }
             final float[] quads = part.quads();

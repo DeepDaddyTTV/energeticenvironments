@@ -16,6 +16,7 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3fc;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -75,6 +76,20 @@ final class MachineEffects {
         back.transform(out.mul(GLOW_LIFT / length));
         return out.isFinite() ? out : out.zero();
     }
+
+    /**
+     * Whether a pose squashes a part flat. The models switch a light bar off by scaling it to almost nothing along one
+     * axis; drawn anyway, such a bar would leave a thin lit line where it sits, so it is skipped.
+     */
+    static boolean squashedFlat(final Matrix4fc pose) {
+        final Vector3f scale = pose.getScale(new Vector3f());
+        final float largest = Math.max(scale.x, Math.max(scale.y, scale.z));
+        final float smallest = Math.min(scale.x, Math.min(scale.y, scale.z));
+        return !(largest > 0.0F) || smallest < largest * FLAT;
+    }
+
+    /** Below this share of its largest scale, a part's smallest scale counts as switched off. */
+    static final float FLAT = 1.0F / 200.0F;
 
     // ------------------------------------------------------------------------------------------------ the laser
 

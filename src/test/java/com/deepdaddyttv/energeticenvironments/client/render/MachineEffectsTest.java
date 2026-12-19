@@ -1,6 +1,7 @@
 package com.deepdaddyttv.energeticenvironments.client.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -49,6 +50,17 @@ class MachineEffectsTest {
         assertEquals(MachineEffects.GLOW_LIFT, side.length(), 1.0e-6F);
         // small enough not to show as a gap, large enough to stay clear of the faces it lights
         assertTrue(MachineEffects.GLOW_LIFT >= 1.0F / 256.0F && MachineEffects.GLOW_LIFT <= 1.0F / 32.0F);
+    }
+
+    @Test
+    void aBarSwitchedOffIsNotDrawnButAFillingOneIs() {
+        final Matrix4f base = new Matrix4f().translation(3.0F, 2.0F, 1.0F).rotateY((float) Math.toRadians(45.0)).scale(1.5F);
+        // switched off: the models keep x and z and scale y to a thousandth
+        assertTrue(MachineEffects.squashedFlat(new Matrix4f(base).scale(0.96F, 0.001F, 0.96F)));
+        // the first step of a fill, a hundredth of the bar, is still drawn
+        assertFalse(MachineEffects.squashedFlat(new Matrix4f(base).scale(1.0F, 0.01F, 1.0F)));
+        assertFalse(MachineEffects.squashedFlat(base));
+        assertTrue(MachineEffects.squashedFlat(new Matrix4f().zero()));
     }
 
     @Test
