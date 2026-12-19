@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energetic Environments brand guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04142a;--bg2:#0a2040;--slot:#020c1a;--line:#1c3a66;--ink:#eaf6ff;--mute:#a4bfdc;--blue:#006AFF;--cyan:#42FFFF;--yel:#FFD93B;--grn:#79C10F}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:10px}
+h3{font-size:22px;margin:28px 0 6px}
+a{color:var(--yel)}
+p{max-width:68ch}
+code{font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--mute);overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:radial-gradient(120% 90% at 50% 0%,#0a4a8c 0%,#062a55 50%,var(--bg) 100%);padding-bottom:24px}
+.hero img.logo{display:block;width:min(860px,100%);margin:0 auto;filter:drop-shadow(0 10px 0 rgba(0,0,0,.35))}
+.lede{text-align:center;margin:8px auto 0;color:var(--mute);max-width:62ch}
+.nav{position:sticky;top:0;z-index:5;background:rgba(4,20,42,.94);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:8px max(5vw,16px)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border-radius:6px;font-size:14px}
+.nav a:hover,.nav a:focus-visible{background:var(--bg2);outline:none}
+.srcs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;margin-top:28px}
+.src{background:var(--slot);border:2px solid var(--line);border-radius:6px;padding:12px 8px;text-align:center}
+.src img{display:block;width:80px;height:80px;margin:0 auto;image-rendering:pixelated}
+.src b{display:block;font-family:"Pixelify Sans";font-size:18px;margin-top:8px}
+.src small{display:block;color:var(--mute);font-size:13px}
+.chips{display:flex;justify-content:center;gap:4px;margin-top:8px}
+.chips i{width:18px;height:18px;border-radius:3px;border:1px solid #0006}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0 0}
+.sw button{all:unset;cursor:pointer;background:var(--bg2);border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13px}
+.sw button:focus-visible{outline:2px solid var(--yel)}
+.sw .c{height:56px}
+.sw .t{padding:8px 10px}
+.sw .t b{display:block;font-size:14px}
+.sw .t span{color:var(--mute);font-family:ui-monospace,Menlo,monospace}
+.big4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 8px}
+.big4 button{all:unset;cursor:pointer;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg2)}
+.big4 button:focus-visible{outline:2px solid var(--yel)}
+.big4 .c{height:120px;display:flex;align-items:flex-end;padding:10px;font:700 22px "Pixelify Sans";color:#04142a}
+.big4 .t{padding:10px 12px;font-size:14px}
+.big4 .t span{font-family:ui-monospace,Menlo,monospace;color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:18px 20px}
+.card ul{margin:8px 0 0;padding-left:20px}
+.card li{margin:4px 0}
+.do{color:#7cf2a8}.dont{color:#ff8a9a}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--mute);font-weight:600}
+td img{width:32px;height:32px;image-rendering:pixelated;display:block}
+td i{display:inline-block;width:16px;height:16px;border-radius:3px;vertical-align:-3px;margin-right:6px;border:1px solid #0006}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0}
+.tier{background:var(--slot);border:2px solid var(--line);border-radius:6px;padding:12px;text-align:center}
+.tier .bar{height:10px;border-radius:3px;margin:10px 0 6px}
+.tier b{font-family:"Pixelify Sans";font-size:20px;display:block}
+.tier small{color:var(--mute);font-size:13px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:14px 0 4px}
+.tools label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.grid.big{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.a{background:var(--slot);border:1px solid var(--line);border-radius:6px;padding:10px;display:flex;flex-direction:column;gap:6px;position:relative}
+.a .pic{display:grid;place-items:center;min-height:110px;border-radius:4px;padding:8px}
+body.chk .a .pic{background:repeating-conic-gradient(#14243a 0 25%,#0b1828 0 50%) 0 0/16px 16px}
+.a img{max-width:100%;height:auto}
+.a img.px{image-rendering:pixelated}
+.a b{font-size:14px;font-weight:600}
+.a .m{font-size:12px;color:var(--mute)}
+.tag{position:absolute;top:8px;left:8px;font:700 13px "Pixelify Sans";background:var(--blue);color:#fff;padding:2px 7px;border-radius:4px;z-index:1}
+.a.rec{border:2px solid var(--yel)}.a.rec .tag{background:var(--yel);color:#241a00}
+.gnote{color:var(--mute);margin:0 0 12px;font-size:15px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.shots figure{margin:0}
+.shots img{width:100%;border-radius:6px;border:1px solid var(--line);display:block}
+figcaption{font-size:13px;color:var(--mute);margin-top:6px}
+footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--yel);color:#241a00;padding:8px 14px;border-radius:6px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:1000px){.srcs{grid-template-columns:repeat(4,minmax(0,1fr))}.big4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.cols,.shots{grid-template-columns:minmax(0,1fr)}.srcs{grid-template-columns:repeat(2,minmax(0,1fr))}.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+.picks{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}
+.pick{background:var(--slot);border:2px solid var(--line);border-radius:8px;overflow:hidden;margin:0;position:relative}
+.pick img{display:block;width:100%;height:auto}
+.pick figcaption{padding:12px 14px;font-size:15px;color:var(--ink)}
+.pick figcaption b{font-family:"Pixelify Sans";font-size:20px;display:block;margin-bottom:2px}
+.pick figcaption span{color:var(--mute)}
+.pick .tag{top:12px;left:12px;font-size:16px}
+.pick.rec{border-color:var(--yel)}.pick.rec .tag{background:var(--yel);color:#241a00}
+.strip{display:flex;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:10px 0 6px}
+.strip div{display:flex;align-items:flex-end;padding:6px 8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.ramp{display:grid;grid-template-columns:130px repeat(10,minmax(0,1fr));gap:4px;align-items:stretch;margin-bottom:6px}
+.ramp>b{font-family:"Pixelify Sans";font-size:16px;align-self:center}
+.ramp button{all:unset;cursor:pointer;height:64px;border-radius:5px;display:flex;flex-direction:column;justify-content:flex-end;padding:4px 5px;font:11px/1.2 ui-monospace,Menlo,monospace}
+.ramp button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.ramp button.anchor{outline:2px solid #fff;outline-offset:-2px}
+.bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}
+.bars .bar{height:18px;border-radius:4px;margin:6px 0;border:1px solid var(--line)}
+.bars span{color:var(--mute);font-size:13px}
+pre{background:var(--slot);border:1px solid var(--line);border-radius:6px;padding:14px;overflow-x:auto;font:13px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);max-height:340px}
+.copy{all:unset;cursor:pointer;background:var(--blue);color:#fff;padding:10px 14px;border-radius:6px;font-weight:600;min-height:24px}
+.copy:focus-visible{outline:2px solid var(--yel)}
+.pass{color:#7cf2a8;font-weight:600}
+@media(max-width:700px){.ramp{grid-template-columns:repeat(5,minmax(0,1fr))}.ramp>b{grid-column:1/-1}}
+.ee{background:var(--slot);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;position:relative}
+.ee .pic{display:grid;place-items:center;min-height:240px}
+.ee .pic img{max-height:260px;width:auto;max-width:100%}
+.ee b{font-family:"Pixelify Sans";font-size:18px}.ee span{color:var(--mute);font-size:13px}
+.ee.rec{border:2px solid var(--yel)}
+.sizes{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;justify-content:center;min-height:240px}
+.sizes img{display:block}
+</style>
+</head>
+<body>
+<header class="band hero">
+  <div class="wrap">
+    <img class="logo" src="assets/logo.png" alt="Energetic Environments logo: large blue circuit ENERGETIC over smaller grass ENVIRONMENTS, with a ringed pixel planet underneath">
+    <p class="lede">Brand guide</p>
+  </div>
+</header>
+
+
+<section class="band" id="logo" style="background:var(--bg2)"><div class="wrap cols">
+  <div>
+    <h2>Logo</h2>
+    <p>ENERGETIC in blue circuit blocks over ENVIRONMENTS in grass blocks, with the ringed planet underneath.</p><p><code>assets/logo.png</code>, transparent PNG. Without the planet: <code>assets/wordmark.png</code>.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Using it</h3>
+    <ul>
+      <li class="do">Place it on deep navy or near-black grounds such as <code>#04142a</code>; both outlines are built for dark.</li>
+      <li class="do">Keep clear space of at least the height of one ENERGETIC letter's side face around it.</li>
+      <li class="do">Scale it with smooth filtering. Scale the planet art by whole pixels so the blocks stay sharp.</li>
+      <li class="dont">Don't split ENVIRONMENTS off, or set either word in a font.</li>
+      <li class="dont">Don't put it on bright yellow or lime grounds, where the grass letters disappear.</li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band" id="small"><div class="wrap">
+  <h2>Small logo</h2>
+  <p>Two pixel E letters slightly overlapping with the planet's ring around them: a circuit E with a cyan wireframe, and a grass E with a dirt base. Use it wherever the full wordmark would be smaller than 240 px wide.</p>
+  <div class="grid big" id="ees"></div>
+</div></section>
+
+<section class="band" id="palette"><div class="wrap">
+  <h2>Palette</h2>
+  <p>Click any swatch to copy its hex.</p>
+  <h3>Brand colours</h3>
+  <div class="big4" id="big4"></div>
+  <h3>Ramps</h3>
+  <p class="gnote">500 is the brand value. Use 50 to 300 for light grounds and highlights, 600 to 900 for text on light, borders and shade.</p>
+  <div id="ramps"></div>
+  <h3>Logo accents</h3>
+  <div class="sw" id="acc"></div>
+  <h3>Tokens</h3>
+  <div class="tools"><button type="button" class="copy" id="copytok">Copy CSS variables</button></div>
+  <pre id="tok"></pre>
+</div></section>
+
+<footer class="band"><div class="wrap">Energetic Environments brand guide, December 2026. Logo lettering by DeepDaddyTTV.</div></footer>
+<div class="toast" id="toast">Copied</div>
+<script>
+{
+const big=[['Circuit Blue','#006AFF','Leading colour. Logo, buttons, links on light.'],['Spark Cyan','#42FFFF','Energy. Bars, glow, traces, links on dark.'],['Solar Yellow','#FFD93B','Accent. Highlights, warnings, the top of anything.'],['Canopy Green','#79C10F','Nature. Resources, environment readouts.']];
+document.getElementById('big4').innerHTML=big.map(b=>`<button type="button" data-hex="${b[1]}" aria-label="Copy ${b[0]} ${b[1]}"><div class="c" style="background:${b[1]}">${b[0]}</div><div class="t">${b[2]}<br><span>${b[1]}</span></div></button>`).join('');
+const R={"Circuit Blue": {"50": "#F1F6FE", "100": "#E0ECFD", "200": "#ADCCF8", "300": "#6FABFF", "400": "#378AFF", "500": "#006AFF", "600": "#004EBD", "700": "#003B8F", "800": "#002A66", "900": "#00193D"}, "Spark Cyan": {"50": "#F0FFFF", "100": "#D9FFFF", "200": "#B0FFFF", "300": "#80FFFF", "400": "#66FFFF", "500": "#42FFFF", "600": "#00D4E0", "700": "#00A3B0", "800": "#00707A", "900": "#003F47"}, "Solar Yellow": {"50": "#FFFBEB", "100": "#FFF4C7", "200": "#FFEC99", "300": "#FFE46B", "400": "#FFDE52", "500": "#FFD93B", "600": "#E0B400", "700": "#A88400", "800": "#705800", "900": "#3D3000"}, "Canopy Green": {"50": "#F8FDF2", "100": "#EEFADD", "200": "#D2F1A4", "300": "#B8F361", "400": "#9CEE24", "500": "#79C10F", "600": "#639F0C", "700": "#4B7809", "800": "#365607", "900": "#203304"}, "Deep Charge": {"50": "#EEF4FB", "100": "#D6E3F2", "200": "#A9C1DE", "300": "#7896BD", "400": "#4C6B95", "500": "#2A4A75", "600": "#163357", "700": "#0A2040", "800": "#04142A", "900": "#020C1A"}};
+
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const ink=h=>lum(h)>.3?'#04142a':'#ffffff';
+const st=[50,100,200,300,400,500,600,700,800,900];
+document.getElementById('ramps').innerHTML=Object.entries(R).map(([n,r])=>`<div class="ramp"><b>${n}</b>${st.map(k=>`<button type="button" data-hex="${r[k]}" class="${k===500||(n==='Deep Charge'&&k===800)?'anchor':''}" style="background:${r[k]};color:${ink(r[k])}" aria-label="Copy ${n} ${k} ${r[k]}">${k}<br>${r[k]}</button>`).join('')}</div>`).join('');
+const sw=(n,h,u)=>`<button type="button" data-hex="${h}" aria-label="Copy ${n} ${h}"><div class="c" style="background:${h}"></div><div class="t"><b>${n}</b><span>${h}</span><br>${u}</div></button>`;
+document.getElementById('acc').innerHTML=[['Sprout','#DEF437','Grass highlight, beaches'],['Leaf','#B8E143','Grass mid'],['Moss','#2F7515','Grass shade, forests'],['Tide','#34B7DC','Shallow water, planet seas'],['Ice','#A7ECFE','Polar caps, glints'],['Soil','#763E09','Dirt band'],['Root','#2B040C','ENVIRONMENTS outline'],['Deep Charge','#002145','ENERGETIC outline']].map(a=>sw(...a)).join('');
+const slug=n=>n.toLowerCase().replace(/ /g,'-');
+const tok=':root{\n'+Object.entries(R).map(([n,r])=>st.map(k=>`  --ee-${slug(n)}-${k}: ${r[k]};`).join('\n')).join('\n')+'\n  --ee-error: #FF5A6A;\n}';
+document.getElementById('tok').textContent=tok;
+document.getElementById('copytok').addEventListener('click',async e=>{try{await navigator.clipboard.writeText(tok);e.target.textContent='Copied'}catch{e.target.textContent='Select the text below to copy'}setTimeout(()=>e.target.textContent='Copy CSS variables',1600)});
+document.getElementById('ees').innerHTML=[['ee-logo.png','EE with cyan ring','assets/ee-logo.png']].map(e=>`<div class="ee${e[3]?' rec':''}"><div class="pic"><img src="assets/${e[0]}" alt="${e[1]}" style="image-rendering:pixelated"></div><b>${e[1]}</b><span>${e[2]}</span></div>`).join('');
+const t=document.getElementById('toast');let tm;
+for(const id of ['ramps','big4','acc'])document.getElementById(id).addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ try{await navigator.clipboard.writeText(b.dataset.hex);t.textContent='Copied '+b.dataset.hex}catch{t.textContent=b.dataset.hex}
+ t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),1400)});
+}
+</script>
+</body>
+</html>
