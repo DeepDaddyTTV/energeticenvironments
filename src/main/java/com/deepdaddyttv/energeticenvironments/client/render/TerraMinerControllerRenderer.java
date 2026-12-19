@@ -42,6 +42,10 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
     /** Mk V's singularity in its model's own units, above the origin of the part that lifts. */
     private static final float SINGULARITY_HEIGHT = 13.7475F;
     private static final float SINGULARITY_RADIUS = 1.9F;
+    /** Mk V's polar jet, in model units on the moving body: from the top of the singularity to above the crown, and its width. */
+    private static final float JET_FROM = 15.7F;
+    private static final float JET_TO = 23.9F;
+    private static final float JET_WIDTH = 0.15F;
     /** Mk IV's star in its model's own units. */
     private static final float STAR_RADIUS = 1.68F;
     private static final String STAR_PART = "photosphere";
@@ -147,6 +151,14 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         if (body >= 0) {
             pose[body].transformPosition(centre.set(0.0F, SINGULARITY_HEIGHT, 0.0F));
             MachineEffects.singularity(poseStack, collector, view, centre.x, centre.y, centre.z, SINGULARITY_RADIUS * size(pose[body]), colour, hot, seconds);
+            final Vector3f end = pose[body].transformPosition(new Vector3f(0.0F, JET_TO, 0.0F));
+            pose[body].transformPosition(centre.set(0.0F, JET_FROM, 0.0F));
+            poseStack.pushPose();
+            poseStack.translate(centre.x, centre.y, centre.z);
+            final MachineEffects.View jetView = new MachineEffects.View(poseStack.last().pose(), camera.orientation);
+            MachineEffects.jet(poseStack, collector, jetView, end.y - centre.y, JET_WIDTH * size(pose[body]), colour, hot,
+                    tick, model.pulseStart(), model.pulseEnd(), seconds);
+            poseStack.popPose();
         }
         poseStack.popPose();
     }

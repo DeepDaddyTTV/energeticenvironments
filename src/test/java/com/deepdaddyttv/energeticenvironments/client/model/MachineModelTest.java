@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class MachineModelTest {
@@ -86,6 +87,50 @@ class MachineModelTest {
             }
             assertTrue(least >= 0.0F && most <= 2.0F && most > least, "Mk " + tier + " lens charges between " + least + " and " + most);
         }
+    }
+
+    @Test
+    void mkVLeavesAClearPathForItsPolarJet() throws IOException {
+        // the renderer draws the jet on the moving body from the top of the singularity (15.7) to above the crown (23.9)
+        final MachineModel mk5 = read("terra_miner_mk5");
+        final int body = mk5.indexOf("moving_body");
+        final Matrix4f[] pose = mk5.newPose();
+        final Vector3f low = new Vector3f();
+        final Vector3f high = new Vector3f();
+        final Vector3f point = new Vector3f();
+        for (int tick = 0; tick <= mk5.cycleTicks(); tick += 20) {
+            mk5.pose(tick / 20.0F, pose);
+            pose[body].transformPosition(low.set(0.0F, 15.7F, 0.0F));
+            pose[body].transformPosition(high.set(0.0F, 23.9F, 0.0F));
+            for (int i = 0; i < mk5.partCount(); i++) {
+                final float[] quads = mk5.part(i).quads();
+                for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
+                    // a few points across each face, so a large face over the axis is caught too
+                    for (int a = 0; a <= 4; a++) {
+                        for (int b = 0; b <= 4; b++) {
+                            final float s = a / 4.0F;
+                            final float t = b / 4.0F;
+                            point.set(corner(quads, q, 0, 0) * (1 - s) * (1 - t) + corner(quads, q, 1, 0) * s * (1 - t) + corner(quads, q, 3, 0) * (1 - s) * t + corner(quads, q, 2, 0) * s * t,
+                                    corner(quads, q, 0, 1) * (1 - s) * (1 - t) + corner(quads, q, 1, 1) * s * (1 - t) + corner(quads, q, 3, 1) * (1 - s) * t + corner(quads, q, 2, 1) * s * t,
+                                    corner(quads, q, 0, 2) * (1 - s) * (1 - t) + corner(quads, q, 1, 2) * s * (1 - t) + corner(quads, q, 3, 2) * (1 - s) * t + corner(quads, q, 2, 2) * s * t);
+                            pose[i].transformPosition(point);
+                            if (point.y > low.y && point.y < high.y) {
+                                final float off = (float) Math.hypot(point.x - low.x, point.z - low.z);
+                                assertTrue(off > 0.5F, mk5.part(i).name() + " reaches into the jet, " + off + " from its axis at height " + point.y + ", tick " + tick);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (int leg = 1; leg <= 8; leg++) {
+            assertTrue(mk5.indexOf(String.format("pylon_%02d", leg)) >= 0, "Mk V has pylon " + leg);
+        }
+    }
+
+    /** One coordinate (0 x, 1 y, 2 z) of one corner of a quad, in the part's own space. */
+    private static float corner(final float[] quads, final int quad, final int corner, final int axis) {
+        return quads[quad + 4 + corner * 5 + axis];
     }
 
     @Test

@@ -141,6 +141,46 @@ final class MachineEffects {
         }
     }
 
+    /** The polar jet's glowing shells: width as a multiple of the jet's width, then strength. */
+    private static final float[][] JET_SHELLS = {{2.2F, 0.55F}, {4.0F, 0.18F}, {6.5F, 0.06F}};
+
+    /**
+     * Mk V's polar jet: a thin beam that the singularity sends straight up through the open rings above it, drawn from
+     * the origin of the pose stack up to {@code length}. Rings of light slide up it and a glow sits where it ends. It
+     * swells with the laser's pulse.
+     *
+     * @param width the width of the jet's core, in blocks
+     * @param tick  how far the machine is into its cycle, in ticks
+     */
+    static void jet(final PoseStack poseStack, final SubmitNodeCollector collector, final View view, final float length, final float width,
+                    final int hue, final int hot, final float tick, final float from, final float to, final double seconds) {
+        if (length <= 0.0F || width <= 0.0F) {
+            return;
+        }
+        final boolean firing = to > from && tick >= from && tick < to;
+        final boolean settling = to > from && tick >= to && tick < to + 14.0F;
+        final float swell = firing ? Math.min(1.0F, (tick - from) / 0.8F) : settling ? 1.0F - (tick - to) / 14.0F : 0.0F;
+        final float wide = width * Mth.lerp(swell, STEADY_BEAM, 1.0F);
+        final float soft = 0.75F + 0.25F * swell;
+        final int core = ARGB.opaque(hot);
+        collector.submitCustomGeometry(poseStack, solid(), (at, buffer) -> column(at, buffer, 0.5F * wide, length, core));
+        final float[] ringPhase = new float[RINGS];
+        for (int ring = 0; ring < RINGS; ring++) {
+            ringPhase[ring] = (float) ((seconds * 0.45 + ring / (double) RINGS) % 1.0);
+        }
+        collector.submitCustomGeometry(poseStack, RenderTypes.dragonRays(), (at, buffer) -> {
+            final Light light = new Light(at, buffer, view, false);
+            for (final float[] shell : JET_SHELLS) {
+                light.shell(shell[0] * 0.5F * wide, length, lit(hue, shell[1] * soft));
+            }
+            for (final float phase : ringPhase) {
+                final float strength = Math.min(1.0F, Math.min(phase * 8.0F, (1.0F - phase) * 6.0F)) * (0.45F + 0.4F * swell);
+                light.hoop(phase * length, (3.0F + 2.2F * phase) * wide, lit(hot, strength));
+            }
+            light.glow(0.0F, length, 0.0F, view.right, view.up, 8.7F * width * (0.85F + 0.15F * swell), hue, 0.55F + 0.35F * swell);
+        });
+    }
+
     /** Bits of rock and light thrown off the ground while the laser fires: small tumbling cubes that arc out and land. */
     private static void sparks(final PoseStack.Pose at, final VertexConsumer buffer, final View view, final float unit, final float tick,
                                final float from, final float to, final boolean stream, final int ember, final int core) {
