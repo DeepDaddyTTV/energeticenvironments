@@ -45,6 +45,32 @@ public final class TerraMinerPreview {
     }
 
     /**
+     * Looks for a finished build around the controller, whichever tier it is and whichever way it was built, so a
+     * controller set into a build made by hand finds it. Returns the controller state that fits the build: the
+     * given one when that already fits, otherwise the same block with the build's tier and facing.
+     */
+    public static Optional<BlockState> findComplete(final Level level, final BlockPos controllerPos, final BlockState state) {
+        if (isComplete(level, controllerPos, state)) {
+            return Optional.of(state);
+        }
+        final int own = state.getValue(TerraMinerControllerBlock.TIER);
+        final List<ResolvedMultiblockDefinition> ordered = new java.util.ArrayList<>(definitions(state.getBlock()));
+        ordered.sort(java.util.Comparator.comparingInt(definition -> definition.tierNumber() == own ? 0 : 1));
+        for (final ResolvedMultiblockDefinition definition : ordered) {
+            if (definition.tierNumber() < 1 || definition.tierNumber() > 5) {
+                continue;
+            }
+            for (final Direction facing : Direction.Plane.HORIZONTAL) {
+                if (MultiblockMatcher.matches(level, controllerPos, facing, definition)) {
+                    return Optional.of(state.setValue(TerraMinerControllerBlock.TIER, definition.tierNumber())
+                            .setValue(TerraMinerControllerBlock.FACING, facing));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
      * Builds the controller's tier from the ground up, or finishes a build that is already mostly standing around it.
      * The result carries where the controller ended up.
      */

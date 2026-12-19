@@ -55,6 +55,14 @@ public final class TerraMinerGameTests {
                 helper.assertTrue(MultiblockMatcher.matches(level, top, facing, definition), label + " does not match its blueprint");
                 helper.assertTrue(top.getX() == ground.getX() && top.getZ() == ground.getZ(), label + " controller is not centred");
 
+                // a fresh controller set into the finished build finds its tier, whichever way it was built
+                level.setBlock(top, controller.defaultBlockState(), 3);
+                final BlockState found = TerraMinerPreview.findComplete(level, top, level.getBlockState(top)).orElse(null);
+                helper.assertTrue(found != null && found.getValue(TerraMinerControllerBlock.TIER) == tier
+                        && MultiblockMatcher.matches(level, top, found.getValue(TerraMinerControllerBlock.FACING), definition),
+                        label + " was not recognised by a fresh controller: " + found);
+                level.setBlock(top, state, 3);
+
                 // assembled: the building blocks are gone and the controller knows where its machine stands
                 helper.assertTrue(TerraMinerControllerBlock.assemble(level, top, level.getBlockState(top)), label + " did not assemble");
                 helper.assertTrue(level.getBlockState(top).getValue(TerraMinerControllerBlock.FORMED), label + " is not marked as assembled");

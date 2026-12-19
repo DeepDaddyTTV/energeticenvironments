@@ -85,25 +85,30 @@ public final class TerraMinerControllerBlock extends Block implements EntityBloc
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        final String name = "Mk " + ROMAN[state.getValue(TIER) - 1];
         if (state.getValue(FORMED)) {
-            player.sendOverlayMessage(Component.translatable("ui.energeticenvironments.terra_miner.disassembled", name, disassemble(level, pos, state)));
+            player.sendOverlayMessage(Component.translatable("ui.energeticenvironments.terra_miner.disassembled", name(state), disassemble(level, pos, state)));
             return InteractionResult.SUCCESS;
         }
 
-        final boolean complete = TerraMinerPreview.isComplete(level, pos, state);
-        if (player.isSecondaryUseActive()) {
-            if (complete) {
-                player.sendOverlayMessage(Component.translatable("ui.energeticenvironments.terra_miner.dismantled", name,
-                        TerraMinerPreview.dismantle(level, pos, state).count()));
+        // a finished build around the controller counts whatever tier it is and whichever way it faces
+        final Optional<BlockState> standing = TerraMinerPreview.findComplete(level, pos, state);
+        if (standing.isPresent()) {
+            final BlockState fitted = standing.get();
+            if (fitted != state) {
+                level.setBlock(pos, fitted, Block.UPDATE_ALL);
+            }
+            if (player.isSecondaryUseActive()) {
+                player.sendOverlayMessage(Component.translatable("ui.energeticenvironments.terra_miner.dismantled", name(fitted),
+                        TerraMinerPreview.dismantle(level, pos, fitted).count()));
             } else {
-                cycleTier(state, level, pos, player, name);
+                assemble(level, pos, fitted);
+                player.sendOverlayMessage(Component.translatable("ui.energeticenvironments.terra_miner.assembled", name(fitted)));
             }
             return InteractionResult.SUCCESS;
         }
-        if (complete) {
-            assemble(level, pos, state);
-            player.sendOverlayMessage(Component.translatable("ui.energeticenvironments.terra_miner.assembled", name));
+        final String name = name(state);
+        if (player.isSecondaryUseActive()) {
+            cycleTier(state, level, pos, player, name);
             return InteractionResult.SUCCESS;
         }
 
@@ -118,6 +123,10 @@ public final class TerraMinerControllerBlock extends Block implements EntityBloc
         };
         player.sendOverlayMessage(message);
         return InteractionResult.SUCCESS;
+    }
+
+    private static String name(final BlockState state) {
+        return "Mk " + ROMAN[state.getValue(TIER) - 1];
     }
 
     /**
