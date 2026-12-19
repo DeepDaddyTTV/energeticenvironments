@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -126,6 +128,81 @@ class MachineModelTest {
         for (int leg = 1; leg <= 8; leg++) {
             assertTrue(mk5.indexOf(String.format("pylon_%02d", leg)) >= 0, "Mk V has pylon " + leg);
         }
+    }
+
+    @Test
+    void everyLitBarFillsAndEmptiesFromOneLevel() throws IOException {
+        // per tier: stacks of lit bars, each bottom to top; a stack's sections fill one after another, every stack in step
+        final String[][][] stacks = {
+            {{"lit_coil_01", "lit_coil_02"}, {"lit_capacitor_left"}, {"lit_capacitor_right"}},
+            {{"lit_coil_01", "lit_coil_02", "lit_coil_03", "lit_coil_04"}, {"lit_capacitor_left"}, {"lit_capacitor_right"}},
+            {{"lit_cell_0", "lit_cell_1"}, {"lit_bank_left"}, {"lit_bank_right"}},
+            {{"lit_bank_left"}, {"lit_bank_right"}},
+        };
+        for (int tier = 1; tier <= stacks.length; tier++) {
+            final MachineModel model = read("terra_miner_mk" + tier);
+            final Matrix4f[] pose = model.newPose();
+            // every bar at its full height, measured on the body
+            final Map<String, float[]> full = new HashMap<>();
+            for (int tick = 0; tick < model.cycleTicks(); tick++) {
+                model.pose(tick / 20.0F, pose);
+                for (final String[] stack : stacks[tier - 1]) {
+                    for (final String bar : stack) {
+                        full.merge(bar, span(model, pose, bar), (was, now) -> now[1] - now[0] > was[1] - was[0] ? now : was);
+                    }
+                }
+            }
+            boolean lit = false;
+            for (int tick = 0; tick < model.cycleTicks(); tick++) {
+                model.pose(tick / 20.0F, pose);
+                float level = Float.NaN;
+                for (final String[] stack : stacks[tier - 1]) {
+                    final float bottom = full.get(stack[0])[0];
+                    final float top = full.get(stack[stack.length - 1])[1];
+                    boolean underFull = true;
+                    for (final String bar : stack) {
+                        final float[] whole = full.get(bar);
+                        final float[] now = span(model, pose, bar);
+                        final String where = "Mk " + tier + " " + bar + " at tick " + tick;
+                        assertEquals(whole[0], now[0], 0.01F, where + " grows from its bottom");
+                        final float share = (now[1] - now[0]) / (whole[1] - whole[0]);
+                        if (share > 0.02F) {
+                            assertTrue(underFull, where + " lights while a bar under it is not full");
+                            lit = true;
+                        }
+                        // a bar part way up shows the level; a single bar always does
+                        if (share > 0.02F && share < 0.98F || stack.length == 1) {
+                            final float here = (now[1] - bottom) / (top - bottom);
+                            if (Float.isNaN(level)) {
+                                level = here;
+                            }
+                            assertEquals(level, here, 0.05F, where + " keeps step with the other bars");
+                        }
+                        underFull = share > 0.98F;
+                    }
+                }
+            }
+            assertTrue(lit, "Mk " + tier + " bars light up during the cycle");
+        }
+    }
+
+    /** The lowest and highest point of a part as posed, measured from the lifting body's rest height. */
+    private static float[] span(final MachineModel model, final Matrix4f[] pose, final String name) {
+        final int part = model.indexOf(name);
+        assertTrue(part >= 0, name + " exists");
+        final float lift = model.bodyLift(pose);
+        final float[] quads = model.part(part).quads();
+        final Vector3f point = new Vector3f();
+        float low = Float.MAX_VALUE;
+        float high = -Float.MAX_VALUE;
+        for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
+            for (int c = 0; c < 4; c++) {
+                pose[part].transformPosition(point.set(corner(quads, q, c, 0), corner(quads, q, c, 1), corner(quads, q, c, 2)));
+                low = Math.min(low, point.y - lift);
+                high = Math.max(high, point.y - lift);
+            }
+        }
+        return new float[] {low, high};
     }
 
     /** One coordinate (0 x, 1 y, 2 z) of one corner of a quad, in the part's own space. */

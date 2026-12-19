@@ -25,6 +25,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
@@ -178,7 +179,10 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         return Math.min(in, out);
     }
 
+    /** Draws a part's faces. The glow layer ({@code litOnly}) is lifted a hair off the painted faces, so the two never share a plane. */
     private static void quads(final PoseStack.Pose at, final VertexConsumer buffer, final float[] quads, final int light, final boolean litOnly) {
+        final Matrix3f back = litOnly ? at.pose().get3x3(new Matrix3f()).invert() : null;
+        final Vector3f lift = new Vector3f();
         for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
             if (litOnly && quads[q] == 0.0F) {
                 continue;
@@ -186,9 +190,12 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
             final float nx = quads[q + 1];
             final float ny = quads[q + 2];
             final float nz = quads[q + 3];
+            if (back != null) {
+                MachineEffects.glowLift(back, nx, ny, nz, lift);
+            }
             for (int corner = 0; corner < 4; corner++) {
                 final int v = q + 4 + corner * 5;
-                buffer.addVertex(at, quads[v], quads[v + 1], quads[v + 2])
+                buffer.addVertex(at, quads[v] + lift.x, quads[v + 1] + lift.y, quads[v + 2] + lift.z)
                         .setColor(WHITE)
                         .setUv(quads[v + 3], quads[v + 4])
                         .setOverlay(OverlayTexture.NO_OVERLAY)

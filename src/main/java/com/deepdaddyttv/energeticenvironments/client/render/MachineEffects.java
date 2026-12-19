@@ -14,6 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3fc;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -49,6 +50,30 @@ final class MachineEffects {
             back.transformDirection(right.rotate(cameraTurn)).normalize();
             back.transformDirection(up.rotate(cameraTurn)).normalize();
         }
+    }
+
+    // ------------------------------------------------------------------------------------------- lit model faces
+
+    /**
+     * How far the glow layer of a machine model sits off the faces it lights, in blocks. Shader packs draw that layer in a
+     * pass of its own, and two faces in one plane then flicker against each other.
+     */
+    static final float GLOW_LIFT = 1.0F / 80.0F;
+
+    /**
+     * The offset, in a part's own space, that moves a face with the given normal {@link #GLOW_LIFT} blocks straight out of
+     * itself once the part is drawn. {@code back} is the inverse of the 3 by 3 part of the part's pose, so the offset comes
+     * out right however the part is scaled.
+     */
+    static Vector3f glowLift(final Matrix3fc back, final float nx, final float ny, final float nz, final Vector3f out) {
+        // a normal is carried by the inverse transpose, so its direction as drawn is back transposed times n
+        back.transformTranspose(out.set(nx, ny, nz));
+        final float length = out.length();
+        if (!(length > 1.0E-9F)) {
+            return out.zero();
+        }
+        back.transform(out.mul(GLOW_LIFT / length));
+        return out.isFinite() ? out : out.zero();
     }
 
     // ------------------------------------------------------------------------------------------------ the laser

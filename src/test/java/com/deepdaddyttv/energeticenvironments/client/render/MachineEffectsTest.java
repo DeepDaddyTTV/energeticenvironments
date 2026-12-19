@@ -8,8 +8,10 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class MachineEffectsTest {
@@ -26,6 +28,27 @@ class MachineEffectsTest {
         assertEquals(0.0F, view.right.x, 1.0e-5F);
         assertEquals(-1.0F, view.right.z, 1.0e-5F);
         assertEquals(1.0F, view.up.y, 1.0e-5F);
+    }
+
+    @Test
+    void theGlowLayerSitsJustOffTheFacesItLights() {
+        // a part moved, turned a twelfth of a turn and squashed, as a lit bar is while it fills
+        final Matrix4f pose = new Matrix4f().translation(5.0F, 1.0F, 2.0F).rotateY((float) Math.toRadians(30.0)).scale(2.0F, 0.25F, 1.0F);
+        final Matrix3f back = pose.get3x3(new Matrix3f()).invert();
+        final Matrix3f forward = pose.get3x3(new Matrix3f());
+        // a face that points up is lifted straight up, by the lift and no more, however squashed the part is
+        final Vector3f up = forward.transform(MachineEffects.glowLift(back, 0.0F, 1.0F, 0.0F, new Vector3f()));
+        assertEquals(0.0F, up.x, 1.0e-6F);
+        assertEquals(MachineEffects.GLOW_LIFT, up.y, 1.0e-6F);
+        assertEquals(0.0F, up.z, 1.0e-6F);
+        // a face that points along the part's own x ends up pointing that way as drawn
+        final Vector3f side = forward.transform(MachineEffects.glowLift(back, 1.0F, 0.0F, 0.0F, new Vector3f()));
+        final Vector3f expected = new Vector3f(1.0F, 0.0F, 0.0F).rotateY((float) Math.toRadians(30.0)).mul(MachineEffects.GLOW_LIFT);
+        assertEquals(expected.x, side.x, 1.0e-6F);
+        assertEquals(expected.z, side.z, 1.0e-6F);
+        assertEquals(MachineEffects.GLOW_LIFT, side.length(), 1.0e-6F);
+        // small enough not to show as a gap, large enough to stay clear of the faces it lights
+        assertTrue(MachineEffects.GLOW_LIFT >= 1.0F / 256.0F && MachineEffects.GLOW_LIFT <= 1.0F / 32.0F);
     }
 
     @Test
