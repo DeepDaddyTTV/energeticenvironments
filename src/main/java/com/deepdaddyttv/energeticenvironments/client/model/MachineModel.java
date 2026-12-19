@@ -188,6 +188,17 @@ public final class MachineModel {
         }
     }
 
+    /**
+     * How large a part is drawn in the given pose compared with the part it hangs from: 1 at its modelled size.
+     * Models show how charged a machine is by growing and shrinking their lit parts.
+     */
+    public float growth(final Matrix4f[] pose, final int part) {
+        final float own = (float) Math.cbrt(Math.abs(pose[part].determinant3x3()));
+        final int parent = parts[part].parent;
+        final float outer = parent >= 0 ? (float) Math.cbrt(Math.abs(pose[parent].determinant3x3())) : 1.0F;
+        return outer > 0.0F ? own / outer : 0.0F;
+    }
+
     /** How far the lifting part of the machine stands above its resting height in the given pose, in blocks. */
     public float bodyLift(final Matrix4f[] pose) {
         return body >= 0 ? pose[body].m31() - bodyRestHeight : 0.0F;

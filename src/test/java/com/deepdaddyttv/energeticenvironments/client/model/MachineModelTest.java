@@ -58,6 +58,37 @@ class MachineModelTest {
     }
 
     @Test
+    void theStarAndTheLensCanBeFoundAndMeasured() throws IOException {
+        final MachineModel mk4 = read("terra_miner_mk4");
+        for (final String part : new String[] {"photosphere", "chromosphere", "coronal_loops", "plasma_prominences"}) {
+            assertTrue(mk4.indexOf(part) >= 0, "Mk IV has its star part " + part);
+        }
+        final Matrix4f[] pose = mk4.newPose();
+        final int star = mk4.indexOf("photosphere");
+        for (int tick = 0; tick <= mk4.cycleTicks(); tick++) {
+            mk4.pose(tick / 20.0F, pose);
+            final float size = (float) Math.cbrt(Math.abs(pose[star].determinant3x3()));
+            assertTrue(size > 0.9F && size < 1.2F, "the Mk IV star keeps about its size, " + size + " at tick " + tick);
+            assertTrue(pose[star].m31() > 5.0F && pose[star].m31() < mk4.footprint(), "the Mk IV star sits inside the machine at tick " + tick);
+        }
+        for (int tier = 1; tier <= FOOTPRINTS.length; tier++) {
+            final MachineModel model = read("terra_miner_mk" + tier);
+            final int lens = model.indexOf("lit_lens");
+            assertTrue(lens >= 0, "Mk " + tier + " has a lens");
+            final Matrix4f[] lensPose = model.newPose();
+            float least = Float.MAX_VALUE;
+            float most = 0.0F;
+            for (int tick = 0; tick <= model.cycleTicks(); tick++) {
+                model.pose(tick / 20.0F, lensPose);
+                final float growth = model.growth(lensPose, lens);
+                least = Math.min(least, growth);
+                most = Math.max(most, growth);
+            }
+            assertTrue(least >= 0.0F && most <= 2.0F && most > least, "Mk " + tier + " lens charges between " + least + " and " + most);
+        }
+    }
+
+    @Test
     void rejectsFilesThatAreNotMachineModels() {
         assertThrows(IOException.class, () -> MachineModel.read(new ByteArrayInputStream(new byte[] {'n', 'o', 'p', 'e', 0, 0, 0, 0})));
     }

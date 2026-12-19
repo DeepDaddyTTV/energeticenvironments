@@ -7,10 +7,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -31,20 +30,23 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Draws an assembled Terra Miner in place of its building blocks: the tier's animated model, its mining laser, and,
- * on the highest tier, the black hole at its heart.
+ * Draws an assembled Terra Miner in place of its building blocks: the tier's animated model, its mining laser, the
+ * star in the Mk IV and the singularity in the Mk V.
  */
 public final class TerraMinerControllerRenderer implements BlockEntityRenderer<TerraMinerControllerBlockEntity, TerraMinerRenderState> {
     /** Laser colour per tier: yellow, green, cyan, orange, purple. */
     private static final int[] TIER_COLOURS = {0xFFD93B, 0x8FE01F, 0x35E6FF, 0xFF8A22, 0xBB6AFF};
+    /** The near white at the heart of each tier's laser. */
+    private static final int[] HOT_COLOURS = {0xFFFBE0, 0xF1FFD9, 0xD5FFFF, 0xFFF0D9, 0xFFECFF};
     private static final int WHITE = 0xFFFFFFFF;
-    /** Share of its full width the laser keeps between pulses. */
-    private static final float STEADY_BEAM = 0.74F;
-    /** Mk V's black hole in its model's own units, above the origin of the part that lifts. */
-    private static final float BLACK_HOLE_HEIGHT = 13.7475F;
-    private static final float BLACK_HOLE_RADIUS = 1.9F;
-    private static final int SPHERE_SEGMENTS = 16;
-    private static final int SPHERE_RINGS = 10;
+    /** Mk V's singularity in its model's own units, above the origin of the part that lifts. */
+    private static final float SINGULARITY_HEIGHT = 13.7475F;
+    private static final float SINGULARITY_RADIUS = 1.9F;
+    /** Mk IV's star in its model's own units. */
+    private static final float STAR_RADIUS = 1.68F;
+    private static final String STAR_PART = "photosphere";
+    /** The star and its flares are drawn as light, so the blocky stand-ins the Mk IV model carries for them stay hidden. */
+    private static final Set<String> STAR_STAND_INS = Set.of(STAR_PART, "chromosphere", "coronal_loops", "plasma_prominences");
 
     public TerraMinerControllerRenderer(final BlockEntityRendererProvider.Context context) {}
 
@@ -111,9 +113,10 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         final RenderType painted = RenderTypes.entityCutout(MachineModels.texture(name));
         final RenderType glowing = RenderTypes.entityTranslucentEmissive(MachineModels.glowTexture(name));
         final int light = state.machineLight;
+        final int star = state.tier == 4 ? model.indexOf(STAR_PART) : -1;
         for (int i = 0; i < model.partCount(); i++) {
             final MachineModel.Part part = model.part(i);
-            if (part.quadCount() == 0) {
+            if (part.quadCount() == 0 || star >= 0 && STAR_STAND_INS.contains(part.name())) {
                 continue;
             }
             final float[] quads = part.quads();
@@ -126,23 +129,31 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
             poseStack.popPose();
         }
 
-        final float lift = model.bodyLift(pose);
+        final MachineEffects.View view = new MachineEffects.View(poseStack.last().pose(), camera.orientation);
+        final double seconds = (state.gameTime + (double) state.partialTicks) / 20.0;
         final int colour = TIER_COLOURS[state.tier - 1];
-        final float width = model.footprint() * 0.02F * Mth.lerp(pulse(model, tick), STEADY_BEAM, 1.0F);
-        beam(poseStack, collector, model.lensHeight() + lift, width, colour, state.gameTime % 40L + state.partialTicks);
+        final int hot = HOT_COLOURS[state.tier - 1];
+        MachineEffects.laser(poseStack, collector, view, model.footprint(), model.lensHeight() + model.bodyLift(pose), colour, hot,
+                tick, model.pulseStart(), model.pulseEnd(), seconds);
 
-        if (state.tier == 5) {
-            final int body = model.indexOf("moving_body");
-            if (body >= 0) {
-                poseStack.pushPose();
-                poseStack.mulPose(pose[body]);
-                poseStack.translate(0.0F, BLACK_HOLE_HEIGHT, 0.0F);
-                poseStack.scale(BLACK_HOLE_RADIUS, BLACK_HOLE_RADIUS, BLACK_HOLE_RADIUS);
-                collector.submitCustomGeometry(poseStack, RenderTypes.endPortal(), TerraMinerControllerRenderer::sphere);
-                poseStack.popPose();
-            }
+        final Vector3f centre = new Vector3f();
+        if (star >= 0) {
+            pose[star].transformPosition(centre);
+            final int lens = model.indexOf("lit_lens");
+            final float charge = lens >= 0 ? Mth.clamp(model.growth(pose, lens), 0.0F, 1.0F) : 0.0F;
+            MachineEffects.star(poseStack, collector, view, centre.x, centre.y, centre.z, STAR_RADIUS * size(pose[star]), colour, seconds, charge, pulse(model, tick));
+        }
+        final int body = state.tier == 5 ? model.indexOf("moving_body") : -1;
+        if (body >= 0) {
+            pose[body].transformPosition(centre.set(0.0F, SINGULARITY_HEIGHT, 0.0F));
+            MachineEffects.singularity(poseStack, collector, view, centre.x, centre.y, centre.z, SINGULARITY_RADIUS * size(pose[body]), colour, hot, seconds);
         }
         poseStack.popPose();
+    }
+
+    /** How many times its modelled size a part is drawn at in the given pose. */
+    private static float size(final Matrix4f pose) {
+        return (float) Math.cbrt(Math.abs(pose.determinant3x3()));
     }
 
     /** How far into its pulse the laser is: 0 between pulses, 1 during one, eased over two ticks at each end. */
@@ -173,70 +184,6 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
                         .setNormal(at, nx, ny, nz);
             }
         }
-    }
-
-    /** The mining laser: a bright square core inside a faint wider shell, from the ground up to the lens. */
-    private static void beam(final PoseStack poseStack, final SubmitNodeCollector collector, final float top, final float radius, final int colour, final float time) {
-        if (top <= 0.0F || radius <= 0.0F) {
-            return;
-        }
-        final float scroll = Mth.frac(-time * 0.2F - Mth.floor(-time * 0.1F));
-        final int core = ARGB.color(255, colour);
-        final int shell = ARGB.color(48, colour);
-        collector.submitCustomGeometry(poseStack, RenderTypes.beaconBeam(BeaconRenderer.BEAM_LOCATION, false),
-                (at, buffer) -> column(at, buffer, radius, top, core, scroll));
-        collector.submitCustomGeometry(poseStack, RenderTypes.beaconBeam(BeaconRenderer.BEAM_LOCATION, true),
-                (at, buffer) -> column(at, buffer, radius * 1.8F, top, shell, scroll));
-    }
-
-    private static void column(final PoseStack.Pose at, final VertexConsumer buffer, final float r, final float top, final int colour, final float scroll) {
-        final float v0 = scroll - 1.0F;
-        final float v1 = v0 + top / (2.0F * r);
-        // each side starts at the corner on its left as seen from outside, so the faces wind outwards
-        side(at, buffer, r, -r, -r, -r, top, colour, v0, v1);
-        side(at, buffer, r, r, r, -r, top, colour, v0, v1);
-        side(at, buffer, -r, r, r, r, top, colour, v0, v1);
-        side(at, buffer, -r, -r, -r, r, top, colour, v0, v1);
-    }
-
-    private static void side(final PoseStack.Pose at, final VertexConsumer buffer, final float x0, final float z0, final float x1, final float z1,
-                             final float top, final int colour, final float v0, final float v1) {
-        beamVertex(at, buffer, x0, top, z0, colour, 1.0F, v1);
-        beamVertex(at, buffer, x0, 0.0F, z0, colour, 1.0F, v0);
-        beamVertex(at, buffer, x1, 0.0F, z1, colour, 0.0F, v0);
-        beamVertex(at, buffer, x1, top, z1, colour, 0.0F, v1);
-    }
-
-    private static void beamVertex(final PoseStack.Pose at, final VertexConsumer buffer, final float x, final float y, final float z,
-                                   final int colour, final float u, final float v) {
-        buffer.addVertex(at, x, y, z)
-                .setColor(colour)
-                .setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightCoordsUtil.FULL_BRIGHT)
-                .setNormal(at, 0.0F, 1.0F, 0.0F);
-    }
-
-    /** A faceted unit sphere, drawn with the end portal's shader so the black hole shows the same drifting stars. */
-    private static void sphere(final PoseStack.Pose at, final VertexConsumer buffer) {
-        final Vector3f corner = new Vector3f();
-        for (int ring = 0; ring < SPHERE_RINGS; ring++) {
-            final float lat0 = Mth.PI * ring / SPHERE_RINGS - Mth.HALF_PI;
-            final float lat1 = Mth.PI * (ring + 1) / SPHERE_RINGS - Mth.HALF_PI;
-            for (int segment = 0; segment < SPHERE_SEGMENTS; segment++) {
-                final float lon0 = Mth.TWO_PI * segment / SPHERE_SEGMENTS;
-                final float lon1 = Mth.TWO_PI * (segment + 1) / SPHERE_SEGMENTS;
-                buffer.addVertex(at, onSphere(lat0, lon0, corner));
-                buffer.addVertex(at, onSphere(lat1, lon0, corner));
-                buffer.addVertex(at, onSphere(lat1, lon1, corner));
-                buffer.addVertex(at, onSphere(lat0, lon1, corner));
-            }
-        }
-    }
-
-    private static Vector3f onSphere(final float latitude, final float longitude, final Vector3f into) {
-        final float ring = Mth.cos(latitude);
-        return into.set(ring * Mth.cos(longitude), Mth.sin(latitude), ring * Mth.sin(longitude));
     }
 
     @Override
