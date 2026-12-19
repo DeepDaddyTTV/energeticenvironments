@@ -1,6 +1,8 @@
 package com.deepdaddyttv.energeticenvironments.common.multiblock;
 
 import com.deepdaddyttv.energeticenvironments.common.block.TerraMinerControllerBlock;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -14,8 +16,9 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Builds and takes down a Terra Miner from its controller, for previewing the multiblock in game.
- * The structure is placed with its bottom layer on the controller's level, centred on it, and the controller
- * moves up to its own cell in the structure. Taking it down reverses that.
+ * The structure is placed with its bottom layer on the controller's level, centred on it, its front (the north side
+ * of the plan) towards the way the controller faces, and the controller moves up to its own cell in the structure.
+ * Taking it down reverses that.
  *
  * A finished build can also be assembled into its machine model: {@link #clear} takes the building blocks out of
  * the world without disturbing anything around them and {@link #restore} puts them back.
@@ -26,9 +29,14 @@ public final class TerraMinerPreview {
     /** Changes a block without telling its neighbours or dropping anything. */
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
 
-    public enum Outcome { BUILT, COMPLETED, DISMANTLED, OBSTRUCTED, NO_DEFINITION }
+    public enum Outcome { BUILT, UNFINISHED, DISMANTLED, OBSTRUCTED, NO_DEFINITION }
 
-    public record Result(Outcome outcome, int count, @Nullable BlockPos pos) {}
+    /**
+     * What a build or take-down did. {@code count} is the number of blocks placed, removed, missing or in the way,
+     * {@code pos} is where the controller ended up, or the first block that is missing or in the way, and
+     * {@code tier} is the tier it is about.
+     */
+    public record Result(Outcome outcome, int count, @Nullable BlockPos pos, int tier) {}
 
     public static List<ResolvedMultiblockDefinition> definitions(final Block controller) {
         return MultiblockDefinitionManager.definitionsForController(controller);
@@ -48,62 +56,53 @@ public final class TerraMinerPreview {
      * Looks for a finished build around the controller, whichever tier it is and whichever way it was built, so a
      * controller set into a build made by hand finds it. Returns the controller state that fits the build: the
      * given one when that already fits, otherwise the same block with the build's tier and facing.
+     *
+     * A plan's front is its north side and the controller faces the way the front does. The plans look the same from
+     * the front and the back, so of the two ways such a build fits, the one nearer to the controller's own facing
+     * wins: the front ends up towards whoever placed the controller.
      */
     public static Optional<BlockState> findComplete(final Level level, final BlockPos controllerPos, final BlockState state) {
         if (isComplete(level, controllerPos, state)) {
             return Optional.of(state);
         }
-        final int own = state.getValue(TerraMinerControllerBlock.TIER);
-        final List<ResolvedMultiblockDefinition> ordered = new java.util.ArrayList<>(definitions(state.getBlock()));
-        ordered.sort(java.util.Comparator.comparingInt(definition -> definition.tierNumber() == own ? 0 : 1));
-        for (final ResolvedMultiblockDefinition definition : ordered) {
-            if (definition.tierNumber() < 1 || definition.tierNumber() > 5) {
-                continue;
-            }
-            for (final Direction facing : Direction.Plane.HORIZONTAL) {
-                if (MultiblockMatcher.matches(level, controllerPos, facing, definition)) {
-                    return Optional.of(state.setValue(TerraMinerControllerBlock.TIER, definition.tierNumber())
-                            .setValue(TerraMinerControllerBlock.FACING, facing));
-                }
+        for (final Candidate candidate : candidates(state)) {
+            if (MultiblockMatcher.matches(level, controllerPos, candidate.facing(), candidate.definition())) {
+                return Optional.of(candidate.fit(state));
             }
         }
         return Optional.empty();
     }
 
     /**
-     * Builds the controller's tier from the ground up, or finishes a build that is already mostly standing around it.
-     * The result carries where the controller ended up.
+     * Builds the controller's tier from the ground up, front towards the way the controller faces. The result
+     * carries where the controller ended up.
+     *
+     * Blocks already standing around the controller that look like part of a build are somebody's work in progress:
+     * nothing is placed then, and the result says which tier it resembles and what is still missing.
      */
     public static Result build(final Level level, final BlockPos clicked, final BlockState state) {
-        final Optional<ResolvedMultiblockDefinition> found = definitionFor(state.getBlock(), state.getValue(TerraMinerControllerBlock.TIER));
+        final int tier = state.getValue(TerraMinerControllerBlock.TIER);
+        final Optional<ResolvedMultiblockDefinition> found = definitionFor(state.getBlock(), tier);
         if (found.isEmpty()) {
-            return new Result(Outcome.NO_DEFINITION, 0, null);
+            return new Result(Outcome.NO_DEFINITION, 0, null, tier);
+        }
+        final Result unfinished = unfinishedBuild(level, clicked, state);
+        if (unfinished != null) {
+            return unfinished;
         }
         final ResolvedMultiblockDefinition definition = found.get();
         final Direction facing = state.getValue(TerraMinerControllerBlock.FACING);
-
-        int alreadyPlaced = 0;
-        for (final ResolvedMultiblockDefinition.ResolvedStructureCell cell : definition.cells()) {
-            if (!cell.isController() && cell.requirement().matches(level.getBlockState(StructureTransform.toWorld(clicked, cell.relativePos(), facing)))) {
-                alreadyPlaced++;
-            }
-        }
-        // A mostly built structure around this controller gets finished in place; otherwise build from the ground up.
-        final boolean inPlace = alreadyPlaced * 4 >= definition.totalPlacements();
-        final BlockPos origin = inPlace ? clicked : clicked.subtract(bottomCentre(definition, facing));
+        final BlockPos origin = clicked.subtract(bottomCentre(definition, facing));
 
         int obstructions = 0;
         BlockPos firstObstruction = null;
         for (final ResolvedMultiblockDefinition.ResolvedStructureCell cell : definition.cells()) {
             final BlockPos worldPos = StructureTransform.toWorld(origin, cell.relativePos(), facing);
-            if (worldPos.equals(clicked) && !inPlace) {
+            if (worldPos.equals(clicked)) {
                 continue;
             }
             final BlockState current = level.getBlockState(worldPos);
-            final boolean blocked = level.isOutsideBuildHeight(worldPos)
-                    || (!cell.requirement().matches(current) && !current.canBeReplaced())
-                    || (cell.isController() && !inPlace && !current.canBeReplaced());
-            if (blocked) {
+            if (level.isOutsideBuildHeight(worldPos) || !current.canBeReplaced()) {
                 obstructions++;
                 if (firstObstruction == null) {
                     firstObstruction = worldPos;
@@ -111,36 +110,84 @@ public final class TerraMinerPreview {
             }
         }
         if (obstructions > 0) {
-            return new Result(Outcome.OBSTRUCTED, obstructions, firstObstruction);
+            return new Result(Outcome.OBSTRUCTED, obstructions, firstObstruction, tier);
         }
 
-        if (!inPlace) {
-            level.setBlock(clicked, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            level.setBlock(origin, state, Block.UPDATE_ALL);
-        }
+        level.setBlock(clicked, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(origin, state, Block.UPDATE_ALL);
         int placed = 0;
         for (final ResolvedMultiblockDefinition.ResolvedStructureCell cell : definition.cells()) {
             if (cell.isController()) {
                 continue;
             }
-            final BlockPos worldPos = StructureTransform.toWorld(origin, cell.relativePos(), facing);
-            if (cell.requirement().matches(level.getBlockState(worldPos))) {
-                continue;
-            }
             final BlockState placeholder = placeholderFor(cell.requirement());
             if (placeholder != null) {
-                level.setBlock(worldPos, placeholder, Block.UPDATE_ALL);
+                level.setBlock(StructureTransform.toWorld(origin, cell.relativePos(), facing), placeholder, Block.UPDATE_ALL);
                 placed++;
             }
         }
-        return new Result(inPlace ? Outcome.COMPLETED : Outcome.BUILT, placed, origin);
+        return new Result(Outcome.BUILT, placed, origin, tier);
+    }
+
+    /**
+     * The tier and turn that the blocks around the controller come closest to, when at least a quarter of that
+     * plan's blocks are in place: how many blocks are missing or different, and where the first of them is.
+     */
+    @Nullable
+    private static Result unfinishedBuild(final Level level, final BlockPos controllerPos, final BlockState state) {
+        Result closest = null;
+        int most = 0;
+        for (final Candidate candidate : candidates(state)) {
+            final ResolvedMultiblockDefinition definition = candidate.definition();
+            int inPlace = 0;
+            BlockPos firstMissing = null;
+            for (final ResolvedMultiblockDefinition.ResolvedStructureCell cell : definition.cells()) {
+                if (cell.isController()) {
+                    continue;
+                }
+                final BlockPos worldPos = StructureTransform.toWorld(controllerPos, cell.relativePos(), candidate.facing());
+                if (cell.requirement().matches(level.getBlockState(worldPos))) {
+                    inPlace++;
+                } else if (firstMissing == null) {
+                    firstMissing = worldPos;
+                }
+            }
+            if (inPlace * 4 >= definition.totalPlacements() && inPlace > most) {
+                most = inPlace;
+                closest = new Result(Outcome.UNFINISHED, definition.totalPlacements() - inPlace, firstMissing, definition.tierNumber());
+            }
+        }
+        return closest;
+    }
+
+    /** Every tier and turn a build around the controller could have, the controller's own tier and facing first. */
+    private static List<Candidate> candidates(final BlockState state) {
+        final int ownTier = state.getValue(TerraMinerControllerBlock.TIER);
+        final Direction own = state.getValue(TerraMinerControllerBlock.FACING);
+        final List<Direction> facings = List.of(own, own.getClockWise(), own.getCounterClockWise(), own.getOpposite());
+        final List<ResolvedMultiblockDefinition> ordered = new ArrayList<>(definitions(state.getBlock()));
+        ordered.removeIf(definition -> definition.tierNumber() < 1 || definition.tierNumber() > 5);
+        ordered.sort(Comparator.comparingInt(definition -> definition.tierNumber() == ownTier ? 0 : 1));
+        final List<Candidate> candidates = new ArrayList<>();
+        for (final ResolvedMultiblockDefinition definition : ordered) {
+            for (final Direction facing : facings) {
+                candidates.add(new Candidate(definition, facing));
+            }
+        }
+        return candidates;
+    }
+
+    private record Candidate(ResolvedMultiblockDefinition definition, Direction facing) {
+        BlockState fit(final BlockState state) {
+            return state.setValue(TerraMinerControllerBlock.TIER, definition.tierNumber()).setValue(TerraMinerControllerBlock.FACING, facing);
+        }
     }
 
     /** Removes the build's blocks and sets the controller back down where the build stood. */
     public static Result dismantle(final Level level, final BlockPos controllerPos, final BlockState state) {
         final Optional<ResolvedMultiblockDefinition> found = definitionFor(state.getBlock(), state.getValue(TerraMinerControllerBlock.TIER));
         if (found.isEmpty()) {
-            return new Result(Outcome.NO_DEFINITION, 0, null);
+            return new Result(Outcome.NO_DEFINITION, 0, null, state.getValue(TerraMinerControllerBlock.TIER));
         }
         final ResolvedMultiblockDefinition definition = found.get();
         final Direction facing = state.getValue(TerraMinerControllerBlock.FACING);
@@ -159,9 +206,9 @@ public final class TerraMinerPreview {
         if (!ground.equals(controllerPos) && level.getBlockState(ground).canBeReplaced()) {
             level.setBlock(controllerPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             level.setBlock(ground, state, Block.UPDATE_ALL);
-            return new Result(Outcome.DISMANTLED, removed, ground);
+            return new Result(Outcome.DISMANTLED, removed, ground, definition.tierNumber());
         }
-        return new Result(Outcome.DISMANTLED, removed, controllerPos);
+        return new Result(Outcome.DISMANTLED, removed, controllerPos, definition.tierNumber());
     }
 
     /**

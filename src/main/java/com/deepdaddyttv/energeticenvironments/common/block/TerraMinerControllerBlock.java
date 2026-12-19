@@ -3,15 +3,21 @@ package com.deepdaddyttv.energeticenvironments.common.block;
 import com.deepdaddyttv.energeticenvironments.common.blockentity.TerraMinerControllerBlockEntity;
 import com.deepdaddyttv.energeticenvironments.common.multiblock.ResolvedMultiblockDefinition;
 import com.deepdaddyttv.energeticenvironments.common.multiblock.TerraMinerPreview;
+import com.deepdaddyttv.energeticenvironments.registry.EEBlocks;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -26,14 +32,16 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Terra Miner controller. For now it is a preview tool, worked with an empty hand:
  * <ul>
- *   <li>right-click builds the selected tier from placeholder blocks,</li>
+ *   <li>right-click builds its tier from placeholder blocks, front towards the way the controller faces,</li>
  *   <li>right-click on a finished build assembles it into the tier's animated machine, and again takes it apart,</li>
  *   <li>sneak + right-click picks the next tier, or takes a finished build's blocks down again.</li>
  * </ul>
+ * A controller set into a build made by hand finds out the build's tier and which way it faces by itself.
  * While a machine is assembled its building blocks are out of the world and the controller itself is not drawn.
  */
 public final class TerraMinerControllerBlock extends Block implements EntityBlock {
@@ -113,20 +121,60 @@ public final class TerraMinerControllerBlock extends Block implements EntityBloc
         }
 
         final TerraMinerPreview.Result result = TerraMinerPreview.build(level, pos, state);
+        final String about = name(result.tier());
         final Component message = switch (result.outcome()) {
-            case BUILT -> Component.translatable("ui.energeticenvironments.terra_miner.built", name, result.count());
-            case COMPLETED -> Component.translatable("ui.energeticenvironments.terra_miner.completed", name, result.count());
-            case DISMANTLED -> Component.translatable("ui.energeticenvironments.terra_miner.dismantled", name, result.count());
-            case OBSTRUCTED -> Component.translatable("ui.energeticenvironments.terra_miner.obstructed", name, result.count(),
+            case BUILT -> Component.translatable("ui.energeticenvironments.terra_miner.built", about, result.count());
+            case UNFINISHED -> Component.translatable("ui.energeticenvironments.terra_miner.unfinished", about, result.count(),
                     result.pos().getX(), result.pos().getY(), result.pos().getZ());
-            case NO_DEFINITION -> Component.translatable("ui.energeticenvironments.terra_miner.no_definition", name);
+            case DISMANTLED -> Component.translatable("ui.energeticenvironments.terra_miner.dismantled", about, result.count());
+            case OBSTRUCTED -> Component.translatable("ui.energeticenvironments.terra_miner.obstructed", about, result.count(),
+                    result.pos().getX(), result.pos().getY(), result.pos().getZ());
+            case NO_DEFINITION -> Component.translatable("ui.energeticenvironments.terra_miner.no_definition", about);
         };
         player.sendOverlayMessage(message);
         return InteractionResult.SUCCESS;
     }
 
+    /**
+     * A controller set into a finished build takes on that build's tier and facing straight away, and whoever placed
+     * it is told what a right-click will do.
+     */
+    @Override
+    public void setPlacedBy(final Level level, final BlockPos pos, final BlockState state, final @Nullable LivingEntity placer, final ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.isClientSide()) {
+            return;
+        }
+        final Optional<BlockState> standing = TerraMinerPreview.findComplete(level, pos, state);
+        if (standing.isPresent() && standing.get() != state) {
+            level.setBlock(pos, standing.get(), Block.UPDATE_ALL);
+        }
+        if (placer instanceof Player player) {
+            player.sendOverlayMessage(standing.isPresent()
+                    ? Component.translatable("ui.energeticenvironments.terra_miner.found", name(standing.get()))
+                    : Component.translatable("ui.energeticenvironments.terra_miner.placed", name(state)));
+        }
+    }
+
+    /** The controller item set to build one tier, as listed in the creative tab. */
+    public static ItemStack stackForTier(final int tier) {
+        final ItemStack stack = new ItemStack(EEBlocks.TERRA_MINER_CONTROLLER.get());
+        stack.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(TIER, tier));
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("block.energeticenvironments.terra_miner_controller.tier", name(tier)));
+        return stack;
+    }
+
+    @Override
+    protected ItemStack getCloneItemStack(final LevelReader level, final BlockPos pos, final BlockState state, final boolean includeData) {
+        return stackForTier(state.getValue(TIER));
+    }
+
     private static String name(final BlockState state) {
-        return "Mk " + ROMAN[state.getValue(TIER) - 1];
+        return name(state.getValue(TIER));
+    }
+
+    private static String name(final int tier) {
+        return "Mk " + ROMAN[Math.clamp(tier, 1, ROMAN.length) - 1];
     }
 
     /**

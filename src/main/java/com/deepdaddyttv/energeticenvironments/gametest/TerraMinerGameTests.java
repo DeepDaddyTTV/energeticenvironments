@@ -10,7 +10,10 @@ import com.deepdaddyttv.energeticenvironments.registry.EEBlocks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +39,13 @@ public final class TerraMinerGameTests {
                     definition.displayName() + " does not carry its controller at the top centre: " + stand);
         }
 
+        for (int tier = 1; tier <= SIZES.length; tier++) {
+            final ItemStack stack = TerraMinerControllerBlock.stackForTier(tier);
+            final BlockItemStateProperties preset = stack.get(DataComponents.BLOCK_STATE);
+            helper.assertTrue(preset != null && preset.apply(controller.defaultBlockState()).getValue(TerraMinerControllerBlock.TIER) == tier,
+                    "The Mk " + tier + " controller item does not place a Mk " + tier + " controller");
+        }
+
         final Level level = helper.getLevel();
         final BlockPos ground = helper.absolutePos(new BlockPos(4, 12, 4));
         for (final int tier : new int[] {1, 2}) {
@@ -55,11 +65,28 @@ public final class TerraMinerGameTests {
                 helper.assertTrue(MultiblockMatcher.matches(level, top, facing, definition), label + " does not match its blueprint");
                 helper.assertTrue(top.getX() == ground.getX() && top.getZ() == ground.getZ(), label + " controller is not centred");
 
+                // the front of a plan is its north side and turns with the controller: seen from the front, Mk I and II
+                // carry their energy cores in a line from left to right through the middle, two layers under the controller
+                final BlockPos left = top.relative(facing.getClockWise(), 2).below(2);
+                final BlockPos behind = top.relative(facing.getOpposite(), 2).below(2);
+                helper.assertTrue(level.getBlockState(left).is(Blocks.GOLD_BLOCK) && !level.getBlockState(behind).is(Blocks.GOLD_BLOCK),
+                        label + " does not face the way its controller does");
+
+                // an unfinished build is reported and left alone
+                final BlockState taken = level.getBlockState(left);
+                level.setBlock(left, Blocks.AIR.defaultBlockState(), 3);
+                final TerraMinerPreview.Result unfinished = TerraMinerPreview.build(level, top, level.getBlockState(top));
+                helper.assertTrue(unfinished.outcome() == TerraMinerPreview.Outcome.UNFINISHED && unfinished.count() == 1
+                        && left.equals(unfinished.pos()) && unfinished.tier() == tier, label + " with a block missing: " + unfinished);
+                helper.assertTrue(level.getBlockState(left).isAir() && blocksStanding(level, top, facing, definition) == definition.totalPlacements() - 1,
+                        label + " was changed although it is unfinished");
+                level.setBlock(left, taken, 3);
+
                 // a fresh controller set into the finished build finds its tier, whichever way it was built
                 level.setBlock(top, controller.defaultBlockState(), 3);
                 final BlockState found = TerraMinerPreview.findComplete(level, top, level.getBlockState(top)).orElse(null);
                 helper.assertTrue(found != null && found.getValue(TerraMinerControllerBlock.TIER) == tier
-                        && MultiblockMatcher.matches(level, top, found.getValue(TerraMinerControllerBlock.FACING), definition),
+                        && found.getValue(TerraMinerControllerBlock.FACING) == facing,
                         label + " was not recognised by a fresh controller: " + found);
                 level.setBlock(top, state, 3);
 

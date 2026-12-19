@@ -1,5 +1,6 @@
 package com.deepdaddyttv.energeticenvironments;
 
+import com.deepdaddyttv.energeticenvironments.common.block.TerraMinerControllerBlock;
 import com.deepdaddyttv.energeticenvironments.common.multiblock.MultiblockDefinitionManager;
 import com.deepdaddyttv.energeticenvironments.gametest.EEGameTests;
 import com.deepdaddyttv.energeticenvironments.registry.EEBlockEntities;
@@ -34,7 +35,10 @@ public final class EnergeticEnvironments {
 
     private static void addCreativeTabItems(final BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-            event.accept(EEItems.TERRA_MINER_CONTROLLER.get());
+            // one controller per tier, so a tier can be built without switching
+            for (int tier = 1; tier <= 5; tier++) {
+                event.accept(TerraMinerControllerBlock.stackForTier(tier));
+            }
         }
     }
 }
