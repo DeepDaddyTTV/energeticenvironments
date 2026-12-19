@@ -37,6 +37,8 @@ public final class EEGameTests {
 
     private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> DATA_LOADS =
             TEST_FUNCTIONS.register("data_shipped_data_loads", () -> DataLoadGameTests::shippedDataLoads);
+    private static final DeferredHolder<Consumer<GameTestHelper>, Consumer<GameTestHelper>> TERRA_MINER_PREVIEW =
+            TEST_FUNCTIONS.register("terra_miner_controller_builds_and_takes_down", () -> TerraMinerGameTests::controllerBuildsAndTakesDown);
 
     private EEGameTests() {}
 
@@ -52,6 +54,7 @@ public final class EEGameTests {
         registerFunctionTest(event, environment, WIND_CHARGES_CELL, WIND_TEST_PAD, 120);
         registerFunctionTest(event, environment, WIND_BREAK_INVALIDATES, WIND_TEST_PAD, 120);
         registerFunctionTest(event, environment, DATA_LOADS, WIND_TEST_PAD, 20);
+        registerFunctionTest(event, environment, TERRA_MINER_PREVIEW, WIND_TEST_PAD, 20);
     }
 
     private static void registerFunctionTest(

@@ -1,0 +1,95 @@
+package com.deepdaddyttv.energeticenvironments.gametest;
+
+import com.deepdaddyttv.energeticenvironments.common.block.TerraMinerControllerBlock;
+import com.deepdaddyttv.energeticenvironments.common.blockentity.TerraMinerControllerBlockEntity;
+import com.deepdaddyttv.energeticenvironments.common.multiblock.MultiblockMatcher;
+import com.deepdaddyttv.energeticenvironments.common.multiblock.ResolvedMultiblockDefinition;
+import com.deepdaddyttv.energeticenvironments.common.multiblock.StructureTransform;
+import com.deepdaddyttv.energeticenvironments.common.multiblock.TerraMinerPreview;
+import com.deepdaddyttv.energeticenvironments.registry.EEBlocks;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The Terra Miner controller builds each small tier from its blueprint, assembles it into a machine, takes the
+ * machine apart again and takes the blocks down.
+ */
+public final class TerraMinerGameTests {
+    private static final int[] SIZES = {5, 7, 15, 19, 25};
+
+    private TerraMinerGameTests() {}
+
+    public static void controllerBuildsAndTakesDown(final GameTestHelper helper) {
+        final TerraMinerControllerBlock controller = EEBlocks.TERRA_MINER_CONTROLLER.get();
+        final List<ResolvedMultiblockDefinition> definitions = TerraMinerPreview.definitions(controller);
+        helper.assertTrue(definitions.size() == SIZES.length, "Expected " + SIZES.length + " Terra Miner blueprints, got " + definitions.size());
+        for (final ResolvedMultiblockDefinition definition : definitions) {
+            final TerraMinerPreview.Stand stand = TerraMinerPreview.stand(definition, Direction.NORTH);
+            final int size = SIZES[definition.tierNumber() - 1];
+            helper.assertTrue(stand.footprint() == size, definition.displayName() + " is " + stand.footprint() + " blocks wide, expected " + size);
+            helper.assertTrue(stand.x() == 0.5F && stand.z() == 0.5F && stand.y() == 1 - size,
+                    definition.displayName() + " does not carry its controller at the top centre: " + stand);
+        }
+
+        final Level level = helper.getLevel();
+        final BlockPos ground = helper.absolutePos(new BlockPos(4, 12, 4));
+        for (final int tier : new int[] {1, 2}) {
+            for (final Direction facing : new Direction[] {Direction.NORTH, Direction.EAST}) {
+                final String label = "Mk " + tier + " " + facing;
+                final ResolvedMultiblockDefinition definition = TerraMinerPreview.definitionFor(controller, tier).orElseThrow();
+                final BlockState state = controller.defaultBlockState()
+                        .setValue(TerraMinerControllerBlock.TIER, tier)
+                        .setValue(TerraMinerControllerBlock.FACING, facing);
+                level.setBlock(ground, state, 3);
+                helper.assertFalse(TerraMinerControllerBlock.assemble(level, ground, state), label + " assembled with nothing built");
+
+                final TerraMinerPreview.Result built = TerraMinerPreview.build(level, ground, state);
+                helper.assertTrue(built.outcome() == TerraMinerPreview.Outcome.BUILT, label + " did not build: " + built);
+                helper.assertTrue(built.count() == definition.totalPlacements(), label + " placed " + built.count() + " of " + definition.totalPlacements());
+                final BlockPos top = built.pos();
+                helper.assertTrue(MultiblockMatcher.matches(level, top, facing, definition), label + " does not match its blueprint");
+                helper.assertTrue(top.getX() == ground.getX() && top.getZ() == ground.getZ(), label + " controller is not centred");
+
+                // assembled: the building blocks are gone and the controller knows where its machine stands
+                helper.assertTrue(TerraMinerControllerBlock.assemble(level, top, level.getBlockState(top)), label + " did not assemble");
+                helper.assertTrue(level.getBlockState(top).getValue(TerraMinerControllerBlock.FORMED), label + " is not marked as assembled");
+                helper.assertTrue(blocksStanding(level, top, facing, definition) == 0, label + " left building blocks behind when assembled");
+                final TerraMinerControllerBlockEntity blockEntity = (TerraMinerControllerBlockEntity) level.getBlockEntity(top);
+                helper.assertTrue(blockEntity != null && blockEntity.footprint() == SIZES[tier - 1] && blockEntity.standY() == ground.getY() - top.getY(),
+                        label + " machine does not stand on the ground under its controller");
+
+                // removing the controller of an assembled machine gives the building blocks back
+                level.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(blocksStanding(level, top, facing, definition) == definition.totalPlacements(), label + " lost blocks when its controller was removed");
+                level.setBlock(top, state, 3);
+
+                helper.assertTrue(TerraMinerControllerBlock.assemble(level, top, state), label + " did not assemble a second time");
+                final int back = TerraMinerControllerBlock.disassemble(level, top, level.getBlockState(top));
+                helper.assertTrue(back == definition.totalPlacements(), label + " came apart into " + back + " blocks");
+                helper.assertTrue(MultiblockMatcher.matches(level, top, facing, definition), label + " does not match its blueprint after coming apart");
+
+                final TerraMinerPreview.Result down = TerraMinerPreview.dismantle(level, top, level.getBlockState(top));
+                helper.assertTrue(down.outcome() == TerraMinerPreview.Outcome.DISMANTLED, label + " did not come down: " + down);
+                helper.assertTrue(down.count() == definition.totalPlacements(), label + " removed " + down.count());
+                helper.assertTrue(level.getBlockState(ground).is(controller), label + " controller did not return to the ground");
+                level.setBlock(ground, Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+        helper.succeed();
+    }
+
+    private static int blocksStanding(final Level level, final BlockPos controllerPos, final Direction facing, final ResolvedMultiblockDefinition definition) {
+        int standing = 0;
+        for (final ResolvedMultiblockDefinition.ResolvedStructureCell cell : definition.cells()) {
+            if (!cell.isController() && cell.requirement().matches(level.getBlockState(StructureTransform.toWorld(controllerPos, cell.relativePos(), facing)))) {
+                standing++;
+            }
+        }
+        return standing;
+    }
+}

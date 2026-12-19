@@ -7,7 +7,16 @@ public enum MaterialGroup implements StringRepresentable {
     CONNECTOR("connector"),
     TOWER("tower"),
     BLADE("blade"),
-    HUB("hub");
+    HUB("hub"),
+    FRAME("frame"),
+    ENERGY_CORE("energy_core"),
+    UPGRADE("upgrade"),
+    LASER_CORE("laser_core"),
+    LASER_MATRIX("laser_matrix"),
+    STABILIZER("stabilizer"),
+    LASER_FOCUS("laser_focus"),
+    STAR("star"),
+    BLACK_HOLE("black_hole");
 
     private final String serializedName;
 

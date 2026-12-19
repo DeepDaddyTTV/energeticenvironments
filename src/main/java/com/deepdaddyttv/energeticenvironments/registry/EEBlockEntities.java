@@ -2,6 +2,7 @@ package com.deepdaddyttv.energeticenvironments.registry;
 
 import com.deepdaddyttv.energeticenvironments.EnergeticEnvironments;
 import com.deepdaddyttv.energeticenvironments.common.blockentity.EnergyCellBlockEntity;
+import com.deepdaddyttv.energeticenvironments.common.blockentity.TerraMinerControllerBlockEntity;
 import com.deepdaddyttv.energeticenvironments.common.blockentity.WindGeneratorConnectorBlockEntity;
 import com.deepdaddyttv.energeticenvironments.common.blockentity.WindGeneratorControllerBlockEntity;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,6 +21,9 @@ public final class EEBlockEntities {
             BLOCK_ENTITIES.register("wind_generator_connector", () -> new BlockEntityType<>(WindGeneratorConnectorBlockEntity::new, EEBlocks.WIND_GENERATOR_CONNECTOR.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EnergyCellBlockEntity>> ENERGY_CELL =
             BLOCK_ENTITIES.register("energy_cell", () -> new BlockEntityType<>(EnergyCellBlockEntity::new, EEBlocks.ENERGY_CELL.get()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TerraMinerControllerBlockEntity>> TERRA_MINER_CONTROLLER =
+            BLOCK_ENTITIES.register("terra_miner_controller", () -> new BlockEntityType<>(TerraMinerControllerBlockEntity::new, EEBlocks.TERRA_MINER_CONTROLLER.get()));
 
     private EEBlockEntities() {}
 

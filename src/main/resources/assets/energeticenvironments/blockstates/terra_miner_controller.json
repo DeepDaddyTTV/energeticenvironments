@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "energeticenvironments:block/terra_miner_controller"
+    },
+    "facing=east": {
+      "model": "energeticenvironments:block/terra_miner_controller",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "energeticenvironments:block/terra_miner_controller",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "energeticenvironments:block/terra_miner_controller",
+      "y": 270
+    }
+  }
+}

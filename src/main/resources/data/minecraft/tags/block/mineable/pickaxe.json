@@ -3,6 +3,7 @@
   "values": [
     "energeticenvironments:wind_generator_controller",
     "energeticenvironments:wind_generator_connector",
-    "energeticenvironments:energy_cell"
+    "energeticenvironments:energy_cell",
+    "energeticenvironments:terra_miner_controller"
   ]
 }

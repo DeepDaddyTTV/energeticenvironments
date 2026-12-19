@@ -9,7 +9,9 @@ import com.deepdaddyttv.energeticenvironments.registry.EEMenus;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import org.slf4j.Logger;
 
 @Mod(EnergeticEnvironments.MOD_ID)
@@ -25,7 +27,14 @@ public final class EnergeticEnvironments {
         EEMenus.register(modEventBus);
         EEGameTests.register(modEventBus);
         modEventBus.addListener(EEBlockEntities::registerCapabilities);
+        modEventBus.addListener(EnergeticEnvironments::addCreativeTabItems);
         NeoForge.EVENT_BUS.addListener(MultiblockDefinitionManager::registerReloadListener);
         LOGGER.info("{} bootstrap initialized.", MOD_NAME);
+    }
+
+    private static void addCreativeTabItems(final BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(EEItems.TERRA_MINER_CONTROLLER.get());
+        }
     }
 }
