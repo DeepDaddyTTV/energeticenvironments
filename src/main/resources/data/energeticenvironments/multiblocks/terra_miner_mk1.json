@@ -1,0 +1,82 @@
+{
+  "family": "energeticenvironments:terra_miner",
+  "tier": {
+    "tier": 1,
+    "display_name": "Terra Miner Mk I",
+    "energy_capacity": 50000,
+    "base_generation": 0,
+    "max_output": 256
+  },
+  "controller_block": "energeticenvironments:terra_miner_controller",
+  "auto_build": {
+    "allow_replaceable_blocks": true,
+    "blocks_per_operation": 512
+  },
+  "palette": {
+    "C": {
+      "group": "controller",
+      "block": "energeticenvironments:terra_miner_controller"
+    },
+    "E": {
+      "group": "energy_core",
+      "block": "minecraft:gold_block"
+    },
+    "F": {
+      "group": "frame",
+      "block": "minecraft:iron_block"
+    },
+    "G": {
+      "group": "laser_focus",
+      "block": "minecraft:glass"
+    },
+    "M": {
+      "group": "laser_matrix",
+      "block": "minecraft:tinted_glass"
+    },
+    "N": {
+      "group": "laser_core",
+      "block": "minecraft:netherite_block"
+    },
+    "U": {
+      "group": "upgrade",
+      "block": "minecraft:diamond_block"
+    }
+  },
+  "layers": [
+    [
+      "F...F",
+      ".....",
+      "..G..",
+      ".....",
+      "F...F"
+    ],
+    [
+      "F...F",
+      ".FUF.",
+      ".UMU.",
+      ".FUF.",
+      "F...F"
+    ],
+    [
+      "..E..",
+      ".FEF.",
+      ".ENE.",
+      ".FEF.",
+      "..E.."
+    ],
+    [
+      "..E..",
+      ".FEF.",
+      ".EFE.",
+      ".FEF.",
+      "..E.."
+    ],
+    [
+      ".....",
+      ".....",
+      "..C..",
+      ".....",
+      "....."
+    ]
+  ]
+}

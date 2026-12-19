@@ -14,6 +14,7 @@ public final class EEItems {
     public static final DeferredItem<BlockItem> WIND_GENERATOR_CONTROLLER = ITEMS.registerSimpleBlockItem(EEBlocks.WIND_GENERATOR_CONTROLLER);
     public static final DeferredItem<BlockItem> WIND_GENERATOR_CONNECTOR = ITEMS.registerSimpleBlockItem(EEBlocks.WIND_GENERATOR_CONNECTOR);
     public static final DeferredItem<BlockItem> ENERGY_CELL = ITEMS.registerSimpleBlockItem(EEBlocks.ENERGY_CELL);
+    public static final DeferredItem<BlockItem> TERRA_MINER_CONTROLLER = ITEMS.registerSimpleBlockItem(EEBlocks.TERRA_MINER_CONTROLLER);
     public static final DeferredItem<WindSurveyToolItem> WIND_SURVEY_TOOL = ITEMS.registerItem("wind_survey_tool",
             WindSurveyToolItem::new,
             p -> p.stacksTo(1));

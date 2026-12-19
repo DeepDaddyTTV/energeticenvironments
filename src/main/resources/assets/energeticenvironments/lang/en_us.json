@@ -21,5 +21,22 @@
   "ui.energeticenvironments.material_group.connector": "Port",
   "ui.energeticenvironments.material_group.controller": "Controller",
   "ui.energeticenvironments.yes": "Yes",
-  "ui.energeticenvironments.no": "No"
+  "ui.energeticenvironments.no": "No",
+  "block.energeticenvironments.terra_miner_controller": "Terra Miner Controller",
+  "ui.energeticenvironments.terra_miner.built": "Built Terra Miner %s (%s blocks). Right-click the controller again to take it down.",
+  "ui.energeticenvironments.terra_miner.completed": "Finished Terra Miner %s (%s blocks placed).",
+  "ui.energeticenvironments.terra_miner.dismantled": "Took down Terra Miner %s (%s blocks removed).",
+  "ui.energeticenvironments.terra_miner.obstructed": "Terra Miner %s: %s blocks in the way, first at %s %s %s.",
+  "ui.energeticenvironments.terra_miner.no_definition": "No Terra Miner %s blueprint loaded yet.",
+  "ui.energeticenvironments.terra_miner.take_down_first": "Take Terra Miner %s down first (right-click), then pick another tier.",
+  "ui.energeticenvironments.terra_miner.selected": "Selected %s. Right-click with an empty hand to build it.",
+  "ui.energeticenvironments.material_group.frame": "Frame",
+  "ui.energeticenvironments.material_group.energy_core": "Energy Core",
+  "ui.energeticenvironments.material_group.upgrade": "Upgrade",
+  "ui.energeticenvironments.material_group.laser_core": "Laser Core",
+  "ui.energeticenvironments.material_group.laser_matrix": "Laser Control Matrix",
+  "ui.energeticenvironments.material_group.stabilizer": "Stabilization Ring",
+  "ui.energeticenvironments.material_group.laser_focus": "Laser Focus",
+  "ui.energeticenvironments.material_group.star": "Miniaturized Star",
+  "ui.energeticenvironments.material_group.black_hole": "Stabilized Black Hole"
 }

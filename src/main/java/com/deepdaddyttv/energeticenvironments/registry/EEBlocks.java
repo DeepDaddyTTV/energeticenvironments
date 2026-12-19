@@ -2,6 +2,7 @@ package com.deepdaddyttv.energeticenvironments.registry;
 
 import com.deepdaddyttv.energeticenvironments.EnergeticEnvironments;
 import com.deepdaddyttv.energeticenvironments.common.block.EnergyCellBlock;
+import com.deepdaddyttv.energeticenvironments.common.block.TerraMinerControllerBlock;
 import com.deepdaddyttv.energeticenvironments.common.block.WindGeneratorConnectorBlock;
 import com.deepdaddyttv.energeticenvironments.common.block.WindGeneratorControllerBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -23,6 +24,9 @@ public final class EEBlocks {
     public static final DeferredBlock<EnergyCellBlock> ENERGY_CELL = BLOCKS.registerBlock("energy_cell",
             EnergyCellBlock::new,
             () -> BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(5.0F, 6.0F).sound(SoundType.METAL).requiresCorrectToolForDrops());
+    public static final DeferredBlock<TerraMinerControllerBlock> TERRA_MINER_CONTROLLER = BLOCKS.registerBlock("terra_miner_controller",
+            TerraMinerControllerBlock::new,
+            () -> BlockBehaviour.Properties.of().mapColor(MapColor.EMERALD).strength(3.0F, 6.0F).sound(SoundType.METAL));
 
     private EEBlocks() {}
 
