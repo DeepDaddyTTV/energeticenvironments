@@ -257,13 +257,19 @@ class MachineModelTest {
             assertEquals(0.0F, box[1], 1.0e-5F, name + " hatch stands on the ground");
             assertEquals(-model.footprint() / 2.0F, box[2], 1.0e-5F, name + " hatch face is on the front edge");
 
-            // the conveyor runs on the ground from round the middle, where the laser meets the ground, to the hatch
-            final int conveyor = fittings.indexOf(TerraMinerGeometry.ITEM_CONVEYOR);
-            assertTrue(conveyor >= 0, name + " fittings have a conveyor");
-            final float[] belt = fittings.bounds(conveyor);
-            assertEquals(0.0F, belt[1], 1.0e-5F, name + " conveyor stands on the ground");
-            assertTrue(belt[2] <= box[5] && belt[5] > 0.0F, name + " conveyor reaches from the hatch past the middle");
-            assertTrue(belt[4] < box[4], name + " conveyor is lower than the hatch");
+            // a small module stands on the ground round the middle, where the laser meets the ground, and a pipe runs from it
+            // to the hatch; it is narrow, well inside the legs, and never higher than a block
+            final int pipe = fittings.indexOf(TerraMinerGeometry.ITEM_PIPE);
+            assertTrue(pipe >= 0, name + " fittings have a module and pipe");
+            final float[] run = fittings.bounds(pipe);
+            assertEquals(0.0F, run[1], 1.0e-5F, name + " module stands on the ground");
+            float reach = run[2];
+            for (int k = 0; k < TerraMinerGeometry.FLOWS; k++) {
+                reach = Math.min(reach, fittings.bounds(fittings.indexOf("item_flow_" + k))[2]);
+            }
+            assertTrue(reach <= box[5] + 1.0e-4F && run[5] > 0.0F && run[5] < model.footprint() / 4.0F, name + " pipe reaches from the hatch to the module round the middle");
+            assertTrue(run[3] < model.footprint() / 4.0F && run[0] > -model.footprint() / 4.0F, name + " module and pipe keep to the middle");
+            assertTrue(run[4] <= 1.25F, name + " module is low");
 
             final String texture = "/assets/energeticenvironments/textures/machine/" + TerraMinerGeometry.fittingsName(tier);
             assertNotNull(resource(texture + ".png"), name + " fittings texture");
@@ -272,7 +278,7 @@ class MachineModelTest {
     }
 
     @Test
-    void lightRunsDownTheIntakeAndOutAlongTheConveyor() throws IOException {
+    void lightRunsDownTheIntakeAndOutAlongThePipe() throws IOException {
         for (int tier = 1; tier <= FOOTPRINTS.length; tier++) {
             final String name = "terra_miner_mk" + tier;
             final MachineModel fittings = read(TerraMinerGeometry.fittingsName(tier));
@@ -287,11 +293,11 @@ class MachineModelTest {
                 assertTrue(top < above, name + " intake length " + k + " is below the one before");
                 above = top;
 
-                // the belt's lengths, the first of each starting further out than the one before
+                // the pipe's couplings, the first of each further out than the one before
                 final int item = fittings.indexOf("item_flow_" + k);
-                assertTrue(item >= 0 && fittings.part(item).anyLit(), name + " belt has lit length " + k);
+                assertTrue(item >= 0 && fittings.part(item).anyLit(), name + " pipe has lit coupling " + k);
                 final float start = fittings.bounds(item)[5];
-                assertTrue(nearest < 0.0F || start < nearest, name + " belt length " + k + " starts further out than the one before");
+                assertTrue(nearest < 0.0F || start < nearest, name + " pipe coupling " + k + " is further out than the one before");
                 nearest = start;
             }
         }
@@ -302,6 +308,46 @@ class MachineModelTest {
         for (int k = 0; k < TerraMinerGeometry.FLOWS; k++) {
             assertEquals(1.0F, TerraMinerGeometry.flowLevel(k, k * step), 1.0e-4F, "length " + k + " is brightest in its turn");
             assertTrue(TerraMinerGeometry.flowLevel(k, (k + 1.5) * step) < 0.3F, "length " + k + " dims after its turn");
+        }
+    }
+
+    @Test
+    void theLaserComesOutOfALipUnderTheLens() throws IOException {
+        for (int tier = 1; tier <= FOOTPRINTS.length; tier++) {
+            final String name = "terra_miner_mk" + tier;
+            final MachineModel model = read(name);
+            final MachineModel fittings = read(TerraMinerGeometry.fittingsName(tier));
+            final int lip = fittings.indexOf(TerraMinerGeometry.LASER_LIP);
+            assertTrue(lip >= 0 && fittings.part(lip).anyLit(), name + " has a lit laser lip");
+            assertTrue(TerraMinerGeometry.ridesOnBody(TerraMinerGeometry.LASER_LIP), "the lip rides on the body");
+
+            // centred under the lens, reaching below it by a few pixels and up into the emitter
+            final float[] box = fittings.bounds(lip);
+            final float lens = model.lensHeight();
+            assertEquals(0.0F, box[0] + box[3], 1.0e-4F, name + " lip is centred across");
+            assertEquals(0.0F, box[2] + box[5], 1.0e-4F, name + " lip is centred front to back");
+            assertTrue(box[1] <= lens - 2.0F / 16.0F && box[1] > lens - 1.0F, name + " lip hangs a little below the lens");
+            assertTrue(box[4] > lens && box[4] < lens + 0.5F, name + " lip reaches up into the emitter");
+
+            // its bore leaves the beam's core and bright shells clear (MachineEffects.laser: half widths up to 2.5 units)
+            final float clear = 2.5F * model.footprint() / 80.0F;
+            final float[] quads = fittings.part(lip).quads();
+            for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
+                for (int c = 0; c < 4; c++) {
+                    final float x = Math.abs(corner(quads, q, c, 0));
+                    final float z = Math.abs(corner(quads, q, c, 2));
+                    final float out = Math.max(Math.max(x, z), (x + z) / (float) Math.sqrt(2.0));
+                    assertTrue(out >= clear - 1.0e-4F, name + " lip reaches into the beam");
+                }
+            }
+
+            // as the body moves, it never comes down onto the module on the ground
+            final float module = fittings.bounds(fittings.indexOf(TerraMinerGeometry.ITEM_PIPE))[4];
+            final Matrix4f[] pose = model.newPose();
+            for (int tick = 0; tick < model.cycleTicks(); tick++) {
+                model.pose(tick / 20.0F, pose);
+                assertTrue(box[1] + model.bodyLift(pose) > module, name + " lip comes down onto the module at tick " + tick);
+            }
         }
     }
 

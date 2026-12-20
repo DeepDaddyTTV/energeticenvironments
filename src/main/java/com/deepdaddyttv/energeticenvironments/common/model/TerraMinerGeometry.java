@@ -24,14 +24,17 @@ public final class TerraMinerGeometry {
 
     /**
      * The parts of a fittings file: the power intake on top, the mast that carries it on the lifting body, the item hatch
-     * at the front, and the collector, conveyor and rails that lead to it. Parts named {@code port_flow_N} (the intake's
-     * lit sides, top to bottom) and {@code item_flow_N} (the conveyor's belt, from the collector out) light in turn, so
-     * light runs down into the machine where power comes in and out along the belt where items leave.
+     * at the front, and the small module round the spot where the laser meets the ground with the pipe from it to the
+     * hatch, and the lip under the lens that the laser comes out of, which rides on the lifting body too. Parts named
+     * {@code port_flow_N} (the intake's lit sides, top to bottom) and {@code item_flow_N} (the pipe's couplings, from the
+     * module out) light in turn, so light runs down into the machine where power comes in and out along the pipe where
+     * items leave.
      */
     public static final String PORT_TERMINAL = "port_terminal";
     public static final String PORT_MAST = "port_mast";
     public static final String ITEM_HATCH = "item_hatch";
-    public static final String ITEM_CONVEYOR = "item_conveyor";
+    public static final String ITEM_PIPE = "item_pipe";
+    public static final String LASER_LIP = "laser_lip";
     private static final String PORT_FLOW = "port_flow_";
     private static final String ITEM_FLOW = "item_flow_";
     /** How many lengths of each run of light there are, and how many runs pass a point each second. */
@@ -45,14 +48,14 @@ public final class TerraMinerGeometry {
         return "terra_miner_mk" + tier;
     }
 
-    /** The power intake and item output of a tier, in a file of their own with the same layout as the model. */
+    /** The power intake, item output and laser lip of a tier, in a file of their own with the same layout as the model. */
     public static String fittingsName(final int tier) {
         return modelName(tier) + "_fittings";
     }
 
     /** Whether a part of a fittings file rides on the lifting body (moved up by {@link MachineModel#bodyLift}). */
     public static boolean ridesOnBody(final String part) {
-        return PORT_MAST.equals(part);
+        return PORT_MAST.equals(part) || LASER_LIP.equals(part);
     }
 
     /** Which length of a run of light a fittings part is, counted along the way the light runs, or -1 for none. */

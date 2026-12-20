@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the Terra Miner fittings: the power intake on top of each tier and the item output at its front.
+"""Builds the Terra Miner fittings: the power intake on top of each tier, the item output at its front and the lip the
+laser comes out of.
 
     make_fittings.py models_dir textures_dir [page_js]
 
@@ -16,10 +17,12 @@ Each fittings file has these parts:
     port_mast       the rod that carries the intake. It rides on the lifting body (the game and the page move it by
                     the model's body lift) and slides up and down inside the intake.
     item_hatch      the item hatch at the front centre on the ground, its face flush with the front edge.
-    item_conveyor   the collector round the spot where the laser meets the ground, the conveyor from it to the back
-                    of the hatch, and the rails that tie the hatch to the front feet.
-    item_flow_0..2  the conveyor's belt, cut into lengths from the collector outwards. They light in turn, so light runs
-                    out along the belt to the hatch.
+    item_pipe       the small module round the spot where the laser meets the ground, and the pipe from it to the back
+                    of the hatch.
+    item_flow_0..2  the pipe's couplings, from the module outwards. They light in turn, so light runs out along the
+                    pipe to the hatch.
+    laser_lip       a short eight-sided nozzle under the lens that the laser comes out of, with a lit rim round its
+                    mouth. It rides on the lifting body, its top sunk into the underside of the emitter.
 One unit is one block, the origin is the middle of the footprint on the ground, the front is north (-z).
 """
 import base64
@@ -36,15 +39,15 @@ PX = 1 / 16
 STRIDE = 24
 
 # Per tier: intake rim height (blocks), intake depth (px), how far the mast reaches into the intake at rest (px), the
-# rails' depth behind the front edge (px), the conveyor's width, height and the collector's band (px), the depth of the
-# well in the intake's top (px, 2 if not given) and the mast's half width (px, 3 if not given). The intake is deep enough
-# that the mast stays under the well's floor through the body's whole stroke.
+# scale of the item module and pipe, the depth of the well in the intake's top (px, 2 if not given) and the mast's half
+# width (px, 3 if not given). The intake is deep enough that the mast stays under the well's floor through the body's
+# whole stroke.
 TIERS = {
-    1: dict(top=6, socket=8, engage=0, sill=(4, 10), conveyor=(6, 4, 3), well=1, mast=2),
-    2: dict(top=9, socket=14, engage=0.5, sill=(4, 10), conveyor=(6, 4, 3)),
-    3: dict(top=15, socket=10, engage=0, sill=(9, 15), conveyor=(8, 5, 4), well=1),
-    4: dict(top=20, socket=11, engage=0.25, sill=(4, 10), conveyor=(8, 5, 4)),
-    5: dict(top=25, socket=11, engage=0.25, sill=(4, 10), conveyor=(10, 6, 5), spire=True),
+    1: dict(top=6, socket=8, engage=0, scale=1, well=1, mast=2),
+    2: dict(top=9, socket=14, engage=0.5, scale=1),
+    3: dict(top=15, socket=10, engage=0, scale=1.5, well=1),
+    4: dict(top=20, socket=11, engage=0.25, scale=1.5),
+    5: dict(top=25, socket=11, engage=0.25, scale=2, spire=True),
 }
 
 # ---------------------------------------------------------------- reading and posing the models
@@ -140,8 +143,9 @@ def triangles(model, pose):
     return np.concatenate(out)
 
 
-def ray(orig, d, tris):
-    """Distance along d to the nearest triangle, or None."""
+def ray(orig, d, tris, facing=False):
+    """Distance along d to the nearest triangle, or None. With facing, also whether that triangle faces back along d
+    (its corners run against the clock seen from orig), as the outside of a closed part does."""
     v0, e1, e2 = tris[:, 0], tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]
     p = np.cross(d, e2)
     det = (e1 * p).sum(1)
@@ -153,15 +157,22 @@ def ray(orig, d, tris):
     v = (q * d).sum(1) * inv
     t = (e2 * q).sum(1) * inv
     hit = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1e-9)
-    return float(t[hit].min()) if hit.any() else None
+    if not facing:
+        return float(t[hit].min()) if hit.any() else None
+    if not hit.any():
+        return None, None
+    i = np.flatnonzero(hit)[t[hit].argmin()]
+    return float(t[i]), bool(det[i] > 0)
 
 
-# ---------------------------------------------------------------- textures: 8 x 2 tiles of 16 px, painted per tier
-ATLAS = (128, 32)
+# ---------------------------------------------------------------- textures: 8 x 3 tiles of 16 px, painted per tier
+ATLAS = (128, 48)
 TILE = {'intake_top': (0, 0), 'rim_side': (1, 0), 'arrow_shaft': (2, 0), 'arrow_head': (3, 0),
         'socket_under': (4, 0), 'mast': (5, 0), 'steel': (6, 0), 'well': (7, 0),
-        'hatch_front': (0, 1), 'hatch_top': (1, 1), 'belt': (2, 1), 'duct_side': (3, 1),
-        'plate': (4, 1), 'rail_top': (5, 1), 'collector_inner': (6, 1), 'well_wall': (7, 1)}
+        'hatch_front': (0, 1), 'hatch_top': (1, 1), 'pipe_side': (2, 1), 'pipe_top': (3, 1),
+        'plate': (4, 1), 'flange_band': (5, 1), 'collector_inner': (6, 1), 'well_wall': (7, 1),
+        'flange_face': (0, 2), 'module_side': (1, 2), 'clamp': (2, 2), 'nozzle_side': (3, 2), 'nozzle_rim': (4, 2),
+        'nozzle_inner': (5, 2), 'nozzle_under': (6, 2)}
 # Per tier, picked to sit with the tier's own feet and frame: steel, dark, deep, edge, shade, bright, armour plate
 PALETTES = {
     1: dict(steel=(54, 50, 66), dark=(36, 33, 46), deep=(18, 17, 24), edge=(128, 122, 146), shade=(42, 39, 52), bright=(210, 206, 224), plate=(188, 190, 200)),
@@ -275,32 +286,80 @@ def paint_textures(tier):
         for dy, xs in enumerate(((7, 8), range(6, 10), range(5, 11))):
             for x in xs:
                 lit('hatch_top', x, base + dy)
-    # conveyor belt: dark slats with a lit chevron in every 8 rows pointing to the front
-    fill('belt', P['deep'], 2)
+    # the pipe: polished metal like the mast, its grain along the pipe. Faces squeeze the whole tile across the pipe, so
+    # the shading is in bands of four pixels.
+    chrome = [(176, 182, 190), (150, 156, 164), (120, 126, 134), (84, 89, 96)]
+    fill('pipe_side', chrome[1], 2)
+    fill('pipe_top', chrome[1], 2)
     for y in range(16):
         for x in range(16):
-            if y % 2 == 1:
-                put(paint, 'belt', x, y, P['dark'])
-    for base in (2, 10):
-        for dy, xs in enumerate(((7, 8), range(6, 10), range(5, 11))):
-            for x in xs:
-                lit('belt', x, base + dy)
-    # duct and rail sides: edge, lit groove, shade below
+            put(paint, 'pipe_side', x, y, chrome[y // 4])
+            put(paint, 'pipe_top', x, y, (chrome[2], chrome[1], chrome[0], chrome[1])[x // 4])
+    for k in range(0, 16, 8):
+        for y in range(16):
+            put(paint, 'pipe_side', k, y, tuple(c - 18 for c in chrome[y // 4]))
+        for x in range(16):
+            put(paint, 'pipe_top', x, k, tuple(c - 18 for c in (chrome[2], chrome[1], chrome[0], chrome[1])[x // 4]))
+    # the couplings: a steel face with bolts at the corners of each coupling size, and a lit band round the pipe
+    fill('flange_face', P['steel'], 3)
+    for start, size in ((5, 6), (3, 10), (2, 12)):
+        end = start + size - 1
+        for x, y in ((start, start), (end, start), (start, end), (end, end)):
+            put(paint, 'flange_face', x, y, P['bright'])
+    for y in range(16):
+        for x in range(16):
+            if y == 0:
+                put(paint, 'flange_band', x, y, P['edge'])
+            else:
+                lit('flange_band', x, y, 235)
+    # the collector module's outer walls: armour plate with a dark slot of small lights, like the hatch
+    fill('module_side', P['plate'], 3)
     for x in range(16):
-        put(paint, 'duct_side', x, 0, P['edge'])
-        lit('duct_side', x, 1, 200)
-        for y in range(4, 16):
-            put(paint, 'duct_side', x, y, P['shade'] if y % 4 == 0 else P['steel'])
-    # rail top: edge, then a lit groove down the middle
+        put(paint, 'module_side', x, 0, P['bright'])
+        for y in (4, 5, 6):
+            put(paint, 'module_side', x, y, P['deep'])
+        put(paint, 'module_side', x, 11, tuple(int(c * 0.8) for c in P['plate']))
+        put(paint, 'module_side', x, 15, tuple(int(c * 0.62) for c in P['plate']))
+    for x in (2, 6, 10, 14):
+        lit('module_side', x, 5)
+    # the module's corner clamps: dark steel with bolts
+    fill('clamp', P['dark'], 3)
     for x in range(16):
-        put(paint, 'rail_top', x, 0, P['edge'])
-        lit('rail_top', x, 2, 210)
-        put(paint, 'rail_top', x, 5, P['shade'])
+        put(paint, 'clamp', x, 0, P['edge'])
+    for x, y in ((1, 2), (14, 2), (1, 13), (14, 13), (1, 7), (14, 7)):
+        put(paint, 'clamp', x, y, P['bright'])
     # collector inner walls, facing the beam: edge and a lit band
     for x in range(16):
         put(paint, 'collector_inner', x, 0, P['edge'])
         lit('collector_inner', x, 1)
         lit('collector_inner', x, 2, 160)
+    # the laser's lip. Its tiles are read from the bottom up, at the mouth. Outer wall: dark steel with grooves and a
+    # bright edge just over the rim
+    fill('nozzle_side', P['dark'], 3)
+    for y in range(16):
+        for x in (0, 4, 8, 12):
+            put(paint, 'nozzle_side', x, y, P['deep'])
+    for x in range(16):
+        put(paint, 'nozzle_side', x, 15, P['edge'])
+        put(paint, 'nozzle_side', x, 14, P['shade'])
+    for x in (2, 10):
+        put(paint, 'nozzle_side', x, 12, P['bright'])
+    # the rim round the mouth: lit, with a dark bottom edge
+    fill('nozzle_rim', P['steel'], 3)
+    for x in range(16):
+        put(paint, 'nozzle_rim', x, 15, P['deep'])
+        for y in range(9, 15):
+            lit('nozzle_rim', x, y, 235)
+        put(paint, 'nozzle_rim', x, 8, P['edge'])
+    # the bore: deep steel, lit low down where the beam leaves it
+    fill('nozzle_inner', P['deep'], 2)
+    for x in range(16):
+        put(paint, 'nozzle_inner', x, 15, P['edge'])
+        lit('nozzle_inner', x, 14)
+        lit('nozzle_inner', x, 13, 150)
+        lit('nozzle_inner', x, 12, 70)
+    # underneath, round the mouth
+    fill('nozzle_under', P['steel'], 3)
     return Image.fromarray(paint, 'RGBA'), Image.fromarray(glow, 'RGBA')
 
 
@@ -313,9 +372,10 @@ class Mesh:
         self.quads = []
         self.glow = np.asarray(glow)
 
-    def face(self, centre, right, up, w, h, tile, window=None):
+    def face(self, centre, right, up, w, h, tile, window=None, low=False):
         """One face seen from outside: right x up points out of it. window = (u, v, width, height) in tile px.
-        Without a window, a face bigger than a block is cut into pieces of at most a block, each showing the tile."""
+        Without a window, a face bigger than a block is cut into pieces of at most a block, each showing the tile, from
+        its top left (from its bottom left with low)."""
         right, up = np.asarray(right, float), np.asarray(up, float)
         c = np.asarray(centre, float)
         if window is None and (w > 1.0001 or h > 1.0001):
@@ -324,7 +384,7 @@ class Mesh:
                 for j in range(nh):
                     pw, ph = w / nw, h / nh
                     pc = c + right * (-w / 2 + pw * (i + 0.5)) + up * (h / 2 - ph * (j + 0.5))
-                    self.face(pc, right, up, pw, ph, tile)
+                    self.face(pc, right, up, pw, ph, tile, low=low)
             return
         normal = np.cross(right, up)
         tl = c - right * w / 2 + up * h / 2
@@ -332,10 +392,21 @@ class Mesh:
         br = c + right * w / 2 - up * h / 2
         tr = c + right * w / 2 + up * h / 2
         tx, ty = TILE[tile]
-        u, v, ww, hh = window or (0, 0, min(16, max(1, round(w * 16))), min(16, max(1, round(h * 16))))
+        if window is None:
+            ww, hh = min(16, max(1, round(w * 16))), min(16, max(1, round(h * 16)))
+            window = (0, 16 - hh if low else 0, ww, hh)
+        self.quad([tl, bl, br, tr], normal, tile, window)
+
+    def quad(self, corners, normal, tile, window):
+        """Any flat four-cornered face, corners from its top left round against the clock as seen from outside,
+        showing a window of a tile stretched over it."""
+        normal = np.asarray(normal, float)
+        tx, ty = TILE[tile]
+        u, v, ww, hh = window
         u0, v0 = (tx * 16 + u) / ATLAS[0], (ty * 16 + v) / ATLAS[1]
         u1, v1 = (tx * 16 + u + ww) / ATLAS[0], (ty * 16 + v + hh) / ATLAS[1]
         g = self.glow[ty * 16 + v:ty * 16 + v + hh, tx * 16 + u:tx * 16 + u + ww, 3]
+        tl, bl, br, tr = (np.asarray(c, float) for c in corners)
         self.quads.append((bool(g.size and g.max() > 0), normal / np.linalg.norm(normal),
                            [(tl, (u0, v0)), (bl, (u0, v1)), (br, (u1, v1)), (tr, (u1, v0))]))
 
@@ -447,62 +518,132 @@ def build(tier, model, glow):
         mast.box((-r, base - 1 * PX, -r), (r, reach, r), {'side': 'mast'}, skip=('up', 'down'))
         mast.box((-r - PX, base - 1 * PX, -r - PX), (r + PX, base + 1.5 * PX, r + PX), {'side': 'steel'}, skip=('down',))
 
-    # ---- items: a collector round the spot where the laser meets the ground, a conveyor out to the front, the hatch
-    # at the front edge, and rails that tie the hatch to the front feet. Light runs along the belt out to the hatch.
-    hatch, conveyor, flows_out = mesh(), mesh(), [mesh() for _ in range(FLOWS)]
-    width, height, band = spec['conveyor']
+    # ---- items: a small module round the spot where the laser meets the ground, and a pipe from it to the hatch at
+    # the front edge. The pipe's couplings light in turn, so light runs out along it to the hatch. Nothing touches the legs.
+    hatch, pipe, flows_out = mesh(), mesh(), [mesh() for _ in range(FLOWS)]
+    scale = spec['scale']
+    size = lambda v: max(1, round(v * scale))           # a size in pixels at this tier's scale
     unit = F / 80                                        # the laser's own unit (MachineEffects.laser)
-    inner = max(4, math.ceil(3.6 * unit * 16))
-    outer = inner + band
+    inner = max(4, math.ceil(3.6 * unit * 16))           # clear of the beam and its glow
+    outer = inner + size(4)
+    ri, ro, h = inner * PX, outer * PX, size(7) * PX
     edge = -F / 2
     back = edge + 12 * PX
     hatch.box((-7 * PX, 0, edge), (7 * PX, 12 * PX, back),
               {'side': 'plate', 'north': 'hatch_front', 'up': 'hatch_top'}, {'north': (1, 4, 14, 12), 'up': (1, 0, 14, 12)}, skip=('down',))
-    # the collector: a square ring, lit on the inside where the beam comes down
-    ri, ro, h = inner * PX, outer * PX, height * PX
-    conveyor.box((-ro, 0, -ro), (ro, h, ro), {'side': 'duct_side'}, skip=('up', 'down'))
+    # the module: a square ring of armour plate, lit on the inside where the beam comes down, with a clamp on each
+    # corner a pixel proud of the walls and two pixels higher
+    pipe.box((-ro, 0, -ro), (ro, h, ro), {'side': 'module_side'}, skip=('up', 'down'))
     for x0, x1, z0, z1 in ((-ro, ro, -ro, -ri), (-ro, ro, ri, ro), (-ro, -ri, -ri, ri), (ri, ro, -ri, ri)):
-        conveyor.face(((x0 + x1) / 2, h, (z0 + z1) / 2), X, -Z, x1 - x0, z1 - z0, 'steel')
+        pipe.face(((x0 + x1) / 2, h, (z0 + z1) / 2), X, -Z, x1 - x0, z1 - z0, 'steel')
     for centre, right in (((0, -ri), X), ((0, ri), -X), ((-ri, 0), -Z), ((ri, 0), Z)):
-        conveyor.face((centre[0], h / 2, centre[1]), right, Y, 2 * ri, h, 'collector_inner')
-    # the conveyor from the collector out to the back of the hatch, its belt cut into lengths that light in turn
-    assert back < -ro, f'Mk {tier}: no room for the conveyor'
-    w = width * PX
-    conveyor.box((-w / 2, 0, back), (w / 2, h, -ro), {'side': 'duct_side'}, skip=('up', 'down', 'north', 'south'))
-    pieces = max(2, round((-ro - back) / 0.5))
-    length = (-ro - back) / pieces
-    for i in range(pieces):
-        z = -ro - length * (i + 0.5)
-        flows_out[i % FLOWS].face((0, h, z), X, -Z, w, length, 'belt', (8 - width // 2, 8 * (i % 2), width, 8))
-    # rails from the hatch to each front foot
-    z0, z1 = edge + spec['sill'][0] * PX, edge + spec['sill'][1] * PX
-    far = []
-    for y in np.arange(0.5, 4, 1) * PX:
-        for z in np.arange(z0 + 0.5 * PX, z1, PX):
-            d = ray(np.array([7 * PX, y, z]), np.array([1.0, 0, 0]), tris)
-            if d is not None:
-                far.append(7 * PX + d)
-    assert far, f'Mk {tier}: the rails find no front foot'
-    end = max(far) + 1.5 * PX
+        pipe.face((centre[0], h / 2, centre[1]), right, Y, 2 * ri, h, 'collector_inner')
+    clamp, clamp_top = size(4) * PX, h + size(2) * PX
     for sx in (-1, 1):
-        lo, hi = sorted((sx * 7 * PX, sx * end))
-        conveyor.box((lo, 0, z0), (hi, 4 * PX, z1), {'side': 'duct_side', 'up': 'rail_top'}, skip=('down',))
+        for sz in (-1, 1):
+            x0, x1 = sorted((sx * (ro + PX), sx * (ro + PX - clamp)))
+            z0, z1 = sorted((sz * (ro + PX), sz * (ro + PX - clamp)))
+            pipe.box((x0, 0, z0), (x1, clamp_top, z1), {'side': 'clamp', 'up': 'steel'}, skip=('down',))
+    # the pipe, from the module's front wall to the back of the hatch: couplings at both ends and between, little feet
+    # under the ones between, and polished lengths of pipe from coupling to coupling
+    bore = size(4)
+    rim = max(1, round(scale))
+    flange, collar = bore + 2 * rim, size(2)
+    middle = min(size(5), 12 - bore // 2 - 2)            # the pipe's middle, in pixels above the ground, inside the hatch
+    run = -ro - back
+    assert run > 2 * collar * PX, f'Mk {tier}: no room for the pipe'
+    count = max(2, round(run / 0.75) + 1)
+    centres = [-ro - collar * PX / 2 - i * (run - collar * PX) / (count - 1) for i in range(count)]
+    bottom, top_y = (middle - flange / 2) * PX, (middle + flange / 2) * PX
+    for i, z in enumerate(centres):
+        lo, hi = (-flange / 2 * PX, bottom, z - collar * PX / 2), (flange / 2 * PX, top_y, z + collar * PX / 2)
+        face = (8 - flange // 2, 8 - flange // 2, flange, flange)
+        flows_out[i % FLOWS].box(lo, hi, {'side': 'flange_band', 'north': 'flange_face', 'south': 'flange_face'},
+                                 {'north': face, 'south': face, 'side': (0, 0, collar, flange), 'up': (0, 0, flange, collar),
+                                  'down': (0, 0, flange, collar)}, skip=('down',) if bottom <= 0 else ())
+        if 0 < i < count - 1 and bottom > 0:
+            pipe.box((-(flange / 2 - 1) * PX, 0, lo[2]), ((flange / 2 - 1) * PX, bottom, hi[2]), {'side': 'clamp'}, skip=('up', 'down'))
+    for near, far in zip(centres, centres[1:]):
+        z0, z1 = far + collar * PX / 2, near - collar * PX / 2
+        length = round((z1 - z0) * 16)
+        pipe.box((-bore / 2 * PX, (middle - bore / 2) * PX, z0), (bore / 2 * PX, (middle + bore / 2) * PX, z1),
+                 {'side': 'pipe_side', 'up': 'pipe_top', 'down': 'pipe_top'},
+                 {'side': (0, 0, min(16, length), 16), 'up': (0, 0, 16, min(16, length)), 'down': (0, 0, 16, min(16, length))},
+                 skip=('north', 'south'))
 
-    # ---- nothing of the model may reach into the intake, and the hatch, conveyor and collector must stay clear of it
+    # ---- the laser's lip: a short eight-sided nozzle under the lens that the beam comes out of, riding on the body.
+    # Its bore is as wide as the beam's core and its two bright shells, so it fits on the flat of the emitter. Its walls
+    # rise into the underside of the emitter as high as the emitter is low anywhere over them, so no gap shows over
+    # them; a lit rim rounds its mouth.
+    lip = mesh()
+    lens = model.lens
+    bore_px = max(4, math.ceil(2.6 * unit * 16))
+    wall, drop, rim_w, rim_h = size(2), size(4), max(1, round(scale)), size(2)
+    ai, ao, ar = bore_px * PX, (bore_px + wall) * PX, (bore_px + wall + rim_w) * PX
+    mouth, rim_top = lens - drop * PX, lens - (drop - rim_h) * PX
+    spoke = 1 / math.cos(math.pi / 8)                    # centre to corner, per unit of centre to side
+    reach_out = ao * spoke + PX
+    near = tris[(tris[:, :, 0].min(1) < reach_out) & (tris[:, :, 0].max(1) > -reach_out)
+                & (tris[:, :, 2].min(1) < reach_out) & (tris[:, :, 2].max(1) > -reach_out)]
+    grid = np.arange(-reach_out, reach_out + 1e-9, PX / 4)
+    gx, gz = np.meshgrid(grid, grid)
+    side = np.maximum(np.maximum(np.abs(gx), np.abs(gz)), (np.abs(gx) + np.abs(gz)) / math.sqrt(2))
+    ring = [(x, z) for x, z, d in zip(gx.ravel(), gz.ravel(), side.ravel()) if ai <= d <= ao]
+    start = mouth - 0.25
+    under = []
+    for x, z in ring:
+        first = ray(np.array([x, start, z]), np.array([0, 1.0, 0]), near)
+        assert first is not None, f'Mk {tier}: nothing over the lip at {x:.3f}, {z:.3f}'
+        under.append(start + first)
+    under = np.array(under)
+    assert under.min() >= lens - PX / 4, f'Mk {tier}: the model comes down past the lens round the beam'
+    lip_top = float(under.max()) + 1e-3                  # a hair over the highest of them
+    # and the emitter over it must move with the body, so no gap opens over the lip and nothing comes down into it
+    # (the lit lens grows over the lens during a pulse, inside the lip's walls)
+    for t in range(0, model.cycle, max(1, model.cycle // 12)):
+        pose = model.pose(t / 20)
+        lifted, moved = model.lift(pose), triangles(model, pose)
+        moved = moved[(moved[:, :, 0].min(1) < reach_out) & (moved[:, :, 0].max(1) > -reach_out)
+                      & (moved[:, :, 2].min(1) < reach_out) & (moved[:, :, 2].max(1) > -reach_out)]
+        for (x, z), low_y in zip(ring[::11], under[::11]):
+            first = ray(np.array([x, start + lifted, z]), np.array([0, 1.0, 0]), moved)
+            assert first is not None and lens - PX / 4 <= start + first <= low_y + 1e-3, f'Mk {tier}: the emitter over the lip does not move with the body (tick {t}, {x:.3f}, {z:.3f}: {low_y:.4f} at rest, {None if first is None else start + first})'
+    assert lip_top - mouth < 1.0, f'Mk {tier}: the lip is too tall'
+    for k8 in range(8):
+        a = k8 * math.pi / 4
+        n, along = np.array([math.cos(a), 0, math.sin(a)]), np.array([math.sin(a), 0, -math.cos(a)])
+        lip.face(n * ao + (0, (rim_top + lip_top) / 2, 0), along, Y, 2 * ao * math.tan(math.pi / 8), lip_top - rim_top, 'nozzle_side', low=True)
+        lip.face(n * ar + (0, (mouth + rim_top) / 2, 0), along, Y, 2 * ar * math.tan(math.pi / 8), rim_h * PX, 'nozzle_rim', low=True)
+        lip.face(n * ai + (0, (mouth + lip_top) / 2, 0), -along, Y, 2 * ai * math.tan(math.pi / 8), lip_top - mouth, 'nozzle_inner', low=True)
+        for a_in, a_out, y, up, tile in ((ao, ar, rim_top, 1.0, 'nozzle_under'), (ai, ar, mouth, -1.0, 'nozzle_under')):
+            pts = [np.array([math.cos(a + s * math.pi / 8) * r * spoke, y, math.sin(a + s * math.pi / 8) * r * spoke])
+                   for r, s in ((a_out, -1), (a_out, 1), (a_in, 1), (a_in, -1))]
+            normal = np.array([0, up, 0])
+            if np.cross(pts[1] - pts[0], pts[2] - pts[1]) @ normal < 0:
+                pts = [pts[0], pts[3], pts[2], pts[1]]
+            lip.quad(pts, normal, tile, (0, 0, min(16, max(1, round((a_out - a_in) * 16))),
+                                         min(16, max(1, round(2 * a_out * math.tan(math.pi / 8) * 16)))))
+
+    # ---- nothing of the model may reach into the intake, and the hatch, pipe and module must stay clear of it
     clear = [('intake', (-6 * PX, y_low, -6 * PX), (6 * PX, top, 6 * PX)),
              ('hatch', (-7 * PX, 0, edge), (7 * PX, 12 * PX, back)),
-             ('conveyor', (-w / 2, 0, back), (w / 2, h, -ro)),
-             ('collector', (-ro, 0, -ro), (ro, h, ro))]
+             ('pipe', (-flange / 2 * PX, bottom, back), (flange / 2 * PX, top_y, -ro)),
+             ('module', (-ro - PX, 0, -ro - PX), (ro + PX, clamp_top, ro + PX))]
     for t in range(0, model.cycle, 1 if model.cycle <= 60 else 4):
         moved = triangles(model, model.pose(t / 20))
         for name, lo, hi in clear:
             # a quarter of a pixel of touching is let through: it never shows
             lo, hi = np.asarray(lo) + PX / 4, np.asarray(hi) - PX / 4
             assert not overlaps(moved, lo, hi).any(), f'Mk {tier}: the model reaches into the {name} at tick {t}'
+        lifted = model.lift(model.pose(t / 20))
+        lo, hi = np.array([-ao, mouth + lifted, -ao]) + PX / 4, np.array([ao, lens + lifted, ao]) - PX / 4
+        assert not overlaps(moved, lo, hi).any(), f'Mk {tier}: the model reaches into the laser lip at tick {t}'
+        assert mouth + lifted > clamp_top + PX, f'Mk {tier}: the laser lip comes down onto the module at tick {t}'
     print(f'Mk {tier}: intake top {top}, {spec["socket"]} px deep, stroke {stroke:.3f}, mast {base:.3f} to {reach:.3f}, '
-          f'collector {inner}..{outer} px, conveyor {pieces} x {length:.3f}, rails to {end:.3f}')
+          f'module {inner}..{outer} px, {h * 16:.0f} px tall, pipe {bore} px with {count} couplings, '
+          f'lip {bore_px}..{bore_px + wall + rim_w} px from {(mouth - lens) * 16:.1f} to {(lip_top - lens) * 16:.1f} px about the lens')
     parts = [('port_terminal', terminal)] + [(f'port_flow_{k}', m) for k, m in enumerate(flows_in)] + [('port_mast', mast),
-             ('item_hatch', hatch), ('item_conveyor', conveyor)] + [(f'item_flow_{k}', m) for k, m in enumerate(flows_out)]
+             ('item_hatch', hatch), ('item_pipe', pipe)] + [(f'item_flow_{k}', m) for k, m in enumerate(flows_out)] + [('laser_lip', lip)]
     return F, parts
 
 
