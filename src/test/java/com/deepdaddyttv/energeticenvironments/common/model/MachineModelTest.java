@@ -1,4 +1,4 @@
-package com.deepdaddyttv.energeticenvironments.client.model;
+package com.deepdaddyttv.energeticenvironments.common.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -93,8 +93,10 @@ class MachineModelTest {
 
     @Test
     void mkVLeavesAClearPathForItsPolarJet() throws IOException {
-        // the renderer draws the jet on the moving body from the top of the singularity (15.7) to above the crown (23.9)
+        // the renderer draws the jet from the top of the singularity (15.7 on the moving body) up to the underside of the power socket
         final MachineModel mk5 = read("terra_miner_mk5");
+        final MachineModel fittings = read("terra_miner_mk5_fittings");
+        final float socket = fittings.bounds(fittings.indexOf(TerraMinerGeometry.PORT_TERMINAL))[1];
         final int body = mk5.indexOf("moving_body");
         final Matrix4f[] pose = mk5.newPose();
         final Vector3f low = new Vector3f();
@@ -102,8 +104,8 @@ class MachineModelTest {
         final Vector3f point = new Vector3f();
         for (int tick = 0; tick <= mk5.cycleTicks(); tick += 20) {
             mk5.pose(tick / 20.0F, pose);
-            pose[body].transformPosition(low.set(0.0F, 15.7F, 0.0F));
-            pose[body].transformPosition(high.set(0.0F, 23.9F, 0.0F));
+            pose[body].transformPosition(low.set(0.0F, TerraMinerGeometry.JET_FROM, 0.0F));
+            high.set(0.0F, socket, 0.0F);
             for (int i = 0; i < mk5.partCount(); i++) {
                 final float[] quads = mk5.part(i).quads();
                 for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
@@ -203,6 +205,56 @@ class MachineModelTest {
             }
         }
         return new float[] {low, high};
+    }
+
+    @Test
+    void everyTierHasAPowerSocketOnTopAndAnItemHatchAtTheFront() throws IOException {
+        for (int tier = 1; tier <= FOOTPRINTS.length; tier++) {
+            final String name = "terra_miner_mk" + tier;
+            final MachineModel model = read(name);
+            final MachineModel fittings = read(TerraMinerGeometry.fittingsName(tier));
+            final int terminal = fittings.indexOf(TerraMinerGeometry.PORT_TERMINAL);
+            final int mast = fittings.indexOf(TerraMinerGeometry.PORT_MAST);
+            final int hatch = fittings.indexOf(TerraMinerGeometry.ITEM_HATCH);
+            assertTrue(terminal >= 0 && mast >= 0 && hatch >= 0, name + " fittings have a socket, a mast and a hatch");
+
+            // the socket's top is flush with a block, over the middle, so a cable in the block above sits on it
+            final float[] socket = fittings.bounds(terminal);
+            assertEquals(Math.round(socket[4]), socket[4], 1.0e-5F, name + " socket top");
+            assertEquals(0.0F, socket[0] + socket[3], 1.0e-5F, name + " socket is centred across");
+            assertEquals(0.0F, socket[2] + socket[5], 1.0e-5F, name + " socket is centred front to back");
+
+            // through the whole cycle the mast stays inside the socket and no part of the model reaches into it
+            final float[] rod = fittings.bounds(mast);
+            final Matrix4f[] pose = model.newPose();
+            final Vector3f corner = new Vector3f();
+            for (int tick = 0; tick < model.cycleTicks(); tick++) {
+                model.pose(tick / 20.0F, pose);
+                final float lift = model.bodyLift(pose);
+                assertTrue(rod[4] + lift < socket[4] && rod[4] + lift >= socket[1] - 1.0e-4F, name + " mast leaves its socket at tick " + tick);
+                for (int i = 0; i < model.partCount(); i++) {
+                    final float[] quads = model.part(i).quads();
+                    if (MachineModel.squashedFlat(pose[i])) {
+                        continue;
+                    }
+                    for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
+                        for (int c = 0; c < 4; c++) {
+                            pose[i].transformPosition(corner.set(corner(quads, q, c, 0), corner(quads, q, c, 1), corner(quads, q, c, 2)));
+                            final boolean inside = corner.x > socket[0] && corner.x < socket[3] && corner.z > socket[2] && corner.z < socket[5]
+                                    && corner.y > socket[1] && corner.y < socket[4];
+                            assertTrue(!inside, name + " " + model.part(i).name() + " reaches into the socket at tick " + tick);
+                        }
+                    }
+                }
+            }
+
+            // the hatch stands on the ground with its face on the front edge
+            final float[] box = fittings.bounds(hatch);
+            assertEquals(0.0F, box[1], 1.0e-5F, name + " hatch stands on the ground");
+            assertEquals(-model.footprint() / 2.0F, box[2], 1.0e-5F, name + " hatch face is on the front edge");
+        }
+        assertNotNull(resource("/assets/energeticenvironments/textures/machine/terra_miner_fittings.png"), "fittings texture");
+        assertNotNull(resource("/assets/energeticenvironments/textures/machine/terra_miner_fittings_glow.png"), "fittings glow texture");
     }
 
     /** One coordinate (0 x, 1 y, 2 z) of one corner of a quad, in the part's own space. */

@@ -1,11 +1,13 @@
-package com.deepdaddyttv.energeticenvironments.client.model;
+package com.deepdaddyttv.energeticenvironments.common.model;
 
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * An animated machine model: a tree of named parts, each a list of textured quads, and one looping clip that moves,
@@ -197,6 +199,36 @@ public final class MachineModel {
         final int parent = parts[part].parent;
         final float outer = parent >= 0 ? (float) Math.cbrt(Math.abs(pose[parent].determinant3x3())) : 1.0F;
         return outer > 0.0F ? own / outer : 0.0F;
+    }
+
+    /**
+     * Whether a part is switched off in a pose. Models switch a part off by squashing it flat, and such a part is
+     * neither drawn nor solid: its smallest scale is below {@link #FLAT} of its largest.
+     */
+    public static boolean squashedFlat(final Matrix4fc pose) {
+        final Vector3f scale = pose.getScale(new Vector3f());
+        final float largest = Math.max(scale.x, Math.max(scale.y, scale.z));
+        final float smallest = Math.min(scale.x, Math.min(scale.y, scale.z));
+        return !(largest > 0.0F) || smallest < largest * FLAT;
+    }
+
+    /** Below this share of its largest scale, a part's smallest scale counts as switched off. */
+    public static final float FLAT = 1.0F / 200.0F;
+
+    /** The smallest box round a part's faces in its own space: lowest x, y and z, then highest x, y and z. */
+    public float[] bounds(final int index) {
+        final float[] quads = parts[index].quads;
+        final float[] box = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        for (int q = 0; q < quads.length; q += QUAD_STRIDE) {
+            for (int corner = 0; corner < 4; corner++) {
+                for (int axis = 0; axis < 3; axis++) {
+                    final float v = quads[q + 4 + corner * 5 + axis];
+                    box[axis] = Math.min(box[axis], v);
+                    box[axis + 3] = Math.max(box[axis + 3], v);
+                }
+            }
+        }
+        return box;
     }
 
     /** How far the lifting part of the machine stands above its resting height in the given pose, in blocks. */

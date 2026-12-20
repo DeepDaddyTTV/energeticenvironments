@@ -2,6 +2,7 @@ package com.deepdaddyttv.energeticenvironments.client.model;
 
 import com.deepdaddyttv.energeticenvironments.EnergeticEnvironments;
 import com.deepdaddyttv.energeticenvironments.common.EEConstants;
+import com.deepdaddyttv.energeticenvironments.common.model.MachineModel;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;

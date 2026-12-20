@@ -1,13 +1,14 @@
 package com.deepdaddyttv.energeticenvironments.client.render;
 
-import com.deepdaddyttv.energeticenvironments.client.model.MachineModel;
+import com.deepdaddyttv.energeticenvironments.common.model.MachineModel;
 import com.deepdaddyttv.energeticenvironments.client.model.MachineModels;
 import com.deepdaddyttv.energeticenvironments.common.blockentity.TerraMinerControllerBlockEntity;
+import com.deepdaddyttv.energeticenvironments.common.model.TerraMinerGeometry;
+import com.deepdaddyttv.energeticenvironments.common.multiblock.TerraMinerShapes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.Optional;
-import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -40,23 +41,16 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
     /** The near white at the heart of each tier's laser. */
     private static final int[] HOT_COLOURS = {0xFFFBE0, 0xF1FFD9, 0xD5FFFF, 0xFFF0D9, 0xFFECFF};
     private static final int WHITE = 0xFFFFFFFF;
-    /** Mk V's singularity in its model's own units, above the origin of the part that lifts. */
-    private static final float SINGULARITY_HEIGHT = 13.7475F;
-    private static final float SINGULARITY_RADIUS = 1.9F;
-    /** Mk V's polar jet, in model units on the moving body: from the top of the singularity to above the crown, and its width. */
-    private static final float JET_FROM = 15.7F;
+    /** Mk V's polar jet ends here when no power socket is loaded, in model units on the moving body, and its width. */
     private static final float JET_TO = 23.9F;
     private static final float JET_WIDTH = 0.15F;
-    /** Mk IV's star in its model's own units. */
-    private static final float STAR_RADIUS = 1.68F;
-    private static final String STAR_PART = "photosphere";
-    /** The star and its flares are drawn as light, so the blocky stand-ins the Mk IV model carries for them stay hidden. */
-    private static final Set<String> STAR_STAND_INS = Set.of(STAR_PART, "chromosphere", "coronal_loops", "plasma_prominences");
+    /** The power socket and item hatch share one texture; its lit pixels are white and take the tier's colour. */
+    private static final String FITTINGS_TEXTURE = "terra_miner_fittings";
 
     public TerraMinerControllerRenderer(final BlockEntityRendererProvider.Context context) {}
 
     public static String modelName(final int tier) {
-        return "terra_miner_mk" + tier;
+        return TerraMinerGeometry.modelName(tier);
     }
 
     @Override
@@ -74,16 +68,11 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         state.anchorY = blockEntity.standY();
         state.anchorZ = blockEntity.standZ();
         // the models face north; a build turned to face another way turns its machine with it
-        state.yawDegrees = switch (blockEntity.facing()) {
-            case SOUTH -> 180.0F;
-            case EAST -> -90.0F;
-            case WEST -> 90.0F;
-            default -> 0.0F;
-        };
+        state.yawDegrees = TerraMinerShapes.yawDegrees(blockEntity.facing());
         final Level level = blockEntity.getLevel();
         state.gameTime = level != null ? level.getGameTime() : 0L;
         state.partialTicks = partialTicks;
-        // the controller is a solid block, so the light that reaches the machine is read from the air around it
+        // the light that reaches the machine is read from round the controller, which may sit inside the machine
         int light = 0;
         if (level != null) {
             final BlockPos pos = blockEntity.getBlockPos();
@@ -118,18 +107,18 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         final RenderType painted = RenderTypes.entityCutout(MachineModels.texture(name));
         final RenderType glowing = RenderTypes.entityTranslucentEmissive(MachineModels.glowTexture(name));
         final int light = state.machineLight;
-        final int star = state.tier == 4 ? model.indexOf(STAR_PART) : -1;
+        final int star = state.tier == 4 ? model.indexOf(TerraMinerGeometry.STAR_PART) : -1;
         for (int i = 0; i < model.partCount(); i++) {
             final MachineModel.Part part = model.part(i);
-            if (part.quadCount() == 0 || star >= 0 && STAR_STAND_INS.contains(part.name()) || MachineEffects.squashedFlat(pose[i])) {
+            if (part.quadCount() == 0 || star >= 0 && TerraMinerGeometry.STAR_STAND_INS.contains(part.name()) || MachineEffects.squashedFlat(pose[i])) {
                 continue;
             }
             final float[] quads = part.quads();
             poseStack.pushPose();
             poseStack.mulPose(pose[i]);
-            collector.submitCustomGeometry(poseStack, painted, (at, buffer) -> quads(at, buffer, quads, light, false));
+            collector.submitCustomGeometry(poseStack, painted, (at, buffer) -> quads(at, buffer, quads, light, false, WHITE));
             if (part.anyLit()) {
-                collector.submitCustomGeometry(poseStack, glowing, (at, buffer) -> quads(at, buffer, quads, LightCoordsUtil.FULL_BRIGHT, true));
+                collector.submitCustomGeometry(poseStack, glowing, (at, buffer) -> quads(at, buffer, quads, LightCoordsUtil.FULL_BRIGHT, true, WHITE));
             }
             poseStack.popPose();
         }
@@ -138,6 +127,33 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         final double seconds = (state.gameTime + (double) state.partialTicks) / 20.0;
         final int colour = TIER_COLOURS[state.tier - 1];
         final int hot = HOT_COLOURS[state.tier - 1];
+
+        // the power socket stands still on top, its mast rides on the lifting body; the item hatch sits at the front
+        final MachineModel fittings = MachineModels.get(TerraMinerGeometry.fittingsName(state.tier)).orElse(null);
+        float jetTo = Float.NaN;
+        if (fittings != null) {
+            final RenderType fitPainted = RenderTypes.entityCutout(MachineModels.texture(FITTINGS_TEXTURE));
+            final RenderType fitGlowing = RenderTypes.entityTranslucentEmissive(MachineModels.glowTexture(FITTINGS_TEXTURE));
+            final float lift = model.bodyLift(pose);
+            final int tint = 0xFF000000 | colour;
+            for (int i = 0; i < fittings.partCount(); i++) {
+                final MachineModel.Part part = fittings.part(i);
+                final float[] quads = part.quads();
+                poseStack.pushPose();
+                if (TerraMinerGeometry.ridesOnBody(part.name())) {
+                    poseStack.translate(0.0F, lift, 0.0F);
+                }
+                collector.submitCustomGeometry(poseStack, fitPainted, (at, buffer) -> quads(at, buffer, quads, light, false, WHITE));
+                if (part.anyLit()) {
+                    collector.submitCustomGeometry(poseStack, fitGlowing, (at, buffer) -> quads(at, buffer, quads, LightCoordsUtil.FULL_BRIGHT, true, tint));
+                }
+                poseStack.popPose();
+            }
+            final int terminal = fittings.indexOf(TerraMinerGeometry.PORT_TERMINAL);
+            if (terminal >= 0) {
+                jetTo = fittings.bounds(terminal)[1];
+            }
+        }
         MachineEffects.laser(poseStack, collector, view, model.footprint(), model.lensHeight() + model.bodyLift(pose), colour, hot,
                 tick, model.pulseStart(), model.pulseEnd(), seconds);
 
@@ -146,14 +162,15 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
             pose[star].transformPosition(centre);
             final int lens = model.indexOf("lit_lens");
             final float charge = lens >= 0 ? Mth.clamp(model.growth(pose, lens), 0.0F, 1.0F) : 0.0F;
-            MachineEffects.star(poseStack, collector, view, centre.x, centre.y, centre.z, STAR_RADIUS * size(pose[star]), colour, seconds, charge, pulse(model, tick));
+            MachineEffects.star(poseStack, collector, view, centre.x, centre.y, centre.z, TerraMinerGeometry.STAR_RADIUS * size(pose[star]), colour, seconds, charge, pulse(model, tick));
         }
-        final int body = state.tier == 5 ? model.indexOf("moving_body") : -1;
+        final int body = state.tier == 5 ? model.indexOf(TerraMinerGeometry.BODY) : -1;
         if (body >= 0) {
-            pose[body].transformPosition(centre.set(0.0F, SINGULARITY_HEIGHT, 0.0F));
-            MachineEffects.singularity(poseStack, collector, view, centre.x, centre.y, centre.z, SINGULARITY_RADIUS * size(pose[body]), colour, hot, seconds);
-            final Vector3f end = pose[body].transformPosition(new Vector3f(0.0F, JET_TO, 0.0F));
-            pose[body].transformPosition(centre.set(0.0F, JET_FROM, 0.0F));
+            pose[body].transformPosition(centre.set(0.0F, TerraMinerGeometry.SINGULARITY_HEIGHT, 0.0F));
+            MachineEffects.singularity(poseStack, collector, view, centre.x, centre.y, centre.z, TerraMinerGeometry.SINGULARITY_RADIUS * size(pose[body]), colour, hot, seconds);
+            // the jet runs from the singularity up into the underside of the power socket, which stands still
+            final Vector3f end = Float.isNaN(jetTo) ? pose[body].transformPosition(new Vector3f(0.0F, JET_TO, 0.0F)) : new Vector3f(0.0F, jetTo, 0.0F);
+            pose[body].transformPosition(centre.set(0.0F, TerraMinerGeometry.JET_FROM, 0.0F));
             poseStack.pushPose();
             poseStack.translate(centre.x, centre.y, centre.z);
             final MachineEffects.View jetView = new MachineEffects.View(poseStack.last().pose(), camera.orientation);
@@ -180,7 +197,7 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
     }
 
     /** Draws a part's faces. The glow layer ({@code litOnly}) is lifted a hair off the painted faces, so the two never share a plane. */
-    private static void quads(final PoseStack.Pose at, final VertexConsumer buffer, final float[] quads, final int light, final boolean litOnly) {
+    private static void quads(final PoseStack.Pose at, final VertexConsumer buffer, final float[] quads, final int light, final boolean litOnly, final int colour) {
         final Matrix3f back = litOnly ? at.pose().get3x3(new Matrix3f()).invert() : null;
         final Vector3f lift = new Vector3f();
         for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
@@ -196,7 +213,7 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
             for (int corner = 0; corner < 4; corner++) {
                 final int v = q + 4 + corner * 5;
                 buffer.addVertex(at, quads[v] + lift.x, quads[v + 1] + lift.y, quads[v + 2] + lift.z)
-                        .setColor(WHITE)
+                        .setColor(colour)
                         .setUv(quads[v + 3], quads[v + 4])
                         .setOverlay(OverlayTexture.NO_OVERLAY)
                         .setLight(light)
