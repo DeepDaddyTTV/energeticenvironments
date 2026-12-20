@@ -579,16 +579,16 @@ def build(tier, model, glow):
     lens = model.lens
     bore_px = max(4, math.ceil(2.6 * unit * 16))
     wall, drop, rim_w, rim_h = size(2), size(4), max(1, round(scale)), size(2)
-    ai, ao, ar = bore_px * PX, (bore_px + wall) * PX, (bore_px + wall + rim_w) * PX
+    bore_r, wall_r, rim_r = bore_px * PX, (bore_px + wall) * PX, (bore_px + wall + rim_w) * PX
     mouth, rim_top = lens - drop * PX, lens - (drop - rim_h) * PX
     spoke = 1 / math.cos(math.pi / 8)                    # centre to corner, per unit of centre to side
-    reach_out = ao * spoke + PX
+    reach_out = wall_r * spoke + PX
     near = tris[(tris[:, :, 0].min(1) < reach_out) & (tris[:, :, 0].max(1) > -reach_out)
                 & (tris[:, :, 2].min(1) < reach_out) & (tris[:, :, 2].max(1) > -reach_out)]
     grid = np.arange(-reach_out, reach_out + 1e-9, PX / 4)
     gx, gz = np.meshgrid(grid, grid)
     side = np.maximum(np.maximum(np.abs(gx), np.abs(gz)), (np.abs(gx) + np.abs(gz)) / math.sqrt(2))
-    ring = [(x, z) for x, z, d in zip(gx.ravel(), gz.ravel(), side.ravel()) if ai <= d <= ao]
+    ring = [(x, z) for x, z, d in zip(gx.ravel(), gz.ravel(), side.ravel()) if bore_r <= d <= wall_r]
     start = mouth - 0.25
     under = []
     for x, z in ring:
@@ -612,10 +612,10 @@ def build(tier, model, glow):
     for k8 in range(8):
         a = k8 * math.pi / 4
         n, along = np.array([math.cos(a), 0, math.sin(a)]), np.array([math.sin(a), 0, -math.cos(a)])
-        lip.face(n * ao + (0, (rim_top + lip_top) / 2, 0), along, Y, 2 * ao * math.tan(math.pi / 8), lip_top - rim_top, 'nozzle_side', low=True)
-        lip.face(n * ar + (0, (mouth + rim_top) / 2, 0), along, Y, 2 * ar * math.tan(math.pi / 8), rim_h * PX, 'nozzle_rim', low=True)
-        lip.face(n * ai + (0, (mouth + lip_top) / 2, 0), -along, Y, 2 * ai * math.tan(math.pi / 8), lip_top - mouth, 'nozzle_inner', low=True)
-        for a_in, a_out, y, up, tile in ((ao, ar, rim_top, 1.0, 'nozzle_under'), (ai, ar, mouth, -1.0, 'nozzle_under')):
+        lip.face(n * wall_r + (0, (rim_top + lip_top) / 2, 0), along, Y, 2 * wall_r * math.tan(math.pi / 8), lip_top - rim_top, 'nozzle_side', low=True)
+        lip.face(n * rim_r + (0, (mouth + rim_top) / 2, 0), along, Y, 2 * rim_r * math.tan(math.pi / 8), rim_h * PX, 'nozzle_rim', low=True)
+        lip.face(n * bore_r + (0, (mouth + lip_top) / 2, 0), -along, Y, 2 * bore_r * math.tan(math.pi / 8), lip_top - mouth, 'nozzle_inner', low=True)
+        for a_in, a_out, y, up, tile in ((wall_r, rim_r, rim_top, 1.0, 'nozzle_under'), (bore_r, rim_r, mouth, -1.0, 'nozzle_under')):
             pts = [np.array([math.cos(a + s * math.pi / 8) * r * spoke, y, math.sin(a + s * math.pi / 8) * r * spoke])
                    for r, s in ((a_out, -1), (a_out, 1), (a_in, 1), (a_in, -1))]
             normal = np.array([0, up, 0])
@@ -636,7 +636,7 @@ def build(tier, model, glow):
             lo, hi = np.asarray(lo) + PX / 4, np.asarray(hi) - PX / 4
             assert not overlaps(moved, lo, hi).any(), f'Mk {tier}: the model reaches into the {name} at tick {t}'
         lifted = model.lift(model.pose(t / 20))
-        lo, hi = np.array([-ao, mouth + lifted, -ao]) + PX / 4, np.array([ao, lens + lifted, ao]) - PX / 4
+        lo, hi = np.array([-wall_r, mouth + lifted, -wall_r]) + PX / 4, np.array([wall_r, lens + lifted, wall_r]) - PX / 4
         assert not overlaps(moved, lo, hi).any(), f'Mk {tier}: the model reaches into the laser lip at tick {t}'
         assert mouth + lifted > clamp_top + PX, f'Mk {tier}: the laser lip comes down onto the module at tick {t}'
     print(f'Mk {tier}: intake top {top}, {spec["socket"]} px deep, stroke {stroke:.3f}, mast {base:.3f} to {reach:.3f}, '
