@@ -180,9 +180,9 @@ final class MachineEffects {
     private static final float[][] JET_SHELLS = {{2.2F, 0.55F}, {4.0F, 0.18F}, {6.5F, 0.06F}};
 
     /**
-     * Mk V's polar jet: a thin beam that the singularity sends straight up through the open rings above it, drawn from
-     * the origin of the pose stack up to {@code length}. Rings of light slide up it and a glow sits where it ends. It
-     * swells with the laser's pulse.
+     * Mk V's polar jet: a thin beam between the singularity and the power intake above it, through the open rings of the
+     * spire, drawn from the origin of the pose stack up to {@code length}. Rings of light slide down it, as power comes
+     * in, and a glow sits where it meets the intake. It swells with the laser's pulse.
      *
      * @param width the width of the jet's core, in blocks
      * @param tick  how far the machine is into its cycle, in ticks
@@ -209,8 +209,10 @@ final class MachineEffects {
                 light.shell(shell[0] * 0.5F * wide, length, lit(hue, shell[1] * soft));
             }
             for (final float phase : ringPhase) {
+                // each ring starts at the intake and slides down, narrowing, to the singularity
+                final float height = 1.0F - phase;
                 final float strength = Math.min(1.0F, Math.min(phase * 8.0F, (1.0F - phase) * 6.0F)) * (0.45F + 0.4F * swell);
-                light.hoop(phase * length, (3.0F + 2.2F * phase) * wide, lit(hot, strength));
+                light.hoop(height * length, (3.0F + 2.2F * height) * wide, lit(hot, strength));
             }
             light.glow(0.0F, length, 0.0F, view.right, view.up, 8.7F * width * (0.85F + 0.15F * swell), hue, 0.55F + 0.35F * swell);
         });

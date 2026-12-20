@@ -93,7 +93,7 @@ class MachineModelTest {
 
     @Test
     void mkVLeavesAClearPathForItsPolarJet() throws IOException {
-        // the renderer draws the jet from the top of the singularity (15.7 on the moving body) up to the underside of the power socket
+        // the renderer draws the jet from the top of the singularity (15.7 on the moving body) up to the underside of the power intake
         final MachineModel mk5 = read("terra_miner_mk5");
         final MachineModel fittings = read("terra_miner_mk5_fittings");
         final float socket = fittings.bounds(fittings.indexOf(TerraMinerGeometry.PORT_TERMINAL))[1];
@@ -207,6 +207,9 @@ class MachineModelTest {
         return new float[] {low, high};
     }
 
+    /** A quarter of a pixel. */
+    private static final float TOUCH = 1.0F / 64.0F;
+
     @Test
     void everyTierHasAPowerSocketOnTopAndAnItemHatchAtTheFront() throws IOException {
         for (int tier = 1; tier <= FOOTPRINTS.length; tier++) {
@@ -240,8 +243,9 @@ class MachineModelTest {
                     for (int q = 0; q < quads.length; q += MachineModel.QUAD_STRIDE) {
                         for (int c = 0; c < 4; c++) {
                             pose[i].transformPosition(corner.set(corner(quads, q, c, 0), corner(quads, q, c, 1), corner(quads, q, c, 2)));
-                            final boolean inside = corner.x > socket[0] && corner.x < socket[3] && corner.z > socket[2] && corner.z < socket[5]
-                                    && corner.y > socket[1] && corner.y < socket[4];
+                            // a quarter of a pixel of touching is let through, as tools/make_fittings.py does: it never shows
+                            final boolean inside = corner.x > socket[0] + TOUCH && corner.x < socket[3] - TOUCH && corner.z > socket[2] + TOUCH
+                                    && corner.z < socket[5] - TOUCH && corner.y > socket[1] + TOUCH && corner.y < socket[4] - TOUCH;
                             assertTrue(!inside, name + " " + model.part(i).name() + " reaches into the socket at tick " + tick);
                         }
                     }
@@ -252,9 +256,53 @@ class MachineModelTest {
             final float[] box = fittings.bounds(hatch);
             assertEquals(0.0F, box[1], 1.0e-5F, name + " hatch stands on the ground");
             assertEquals(-model.footprint() / 2.0F, box[2], 1.0e-5F, name + " hatch face is on the front edge");
+
+            // the conveyor runs on the ground from round the middle, where the laser meets the ground, to the hatch
+            final int conveyor = fittings.indexOf(TerraMinerGeometry.ITEM_CONVEYOR);
+            assertTrue(conveyor >= 0, name + " fittings have a conveyor");
+            final float[] belt = fittings.bounds(conveyor);
+            assertEquals(0.0F, belt[1], 1.0e-5F, name + " conveyor stands on the ground");
+            assertTrue(belt[2] <= box[5] && belt[5] > 0.0F, name + " conveyor reaches from the hatch past the middle");
+            assertTrue(belt[4] < box[4], name + " conveyor is lower than the hatch");
+
+            final String texture = "/assets/energeticenvironments/textures/machine/" + TerraMinerGeometry.fittingsName(tier);
+            assertNotNull(resource(texture + ".png"), name + " fittings texture");
+            assertNotNull(resource(texture + "_glow.png"), name + " fittings glow texture");
         }
-        assertNotNull(resource("/assets/energeticenvironments/textures/machine/terra_miner_fittings.png"), "fittings texture");
-        assertNotNull(resource("/assets/energeticenvironments/textures/machine/terra_miner_fittings_glow.png"), "fittings glow texture");
+    }
+
+    @Test
+    void lightRunsDownTheIntakeAndOutAlongTheConveyor() throws IOException {
+        for (int tier = 1; tier <= FOOTPRINTS.length; tier++) {
+            final String name = "terra_miner_mk" + tier;
+            final MachineModel fittings = read(TerraMinerGeometry.fittingsName(tier));
+            float above = Float.MAX_VALUE;
+            float nearest = -1.0F;
+            for (int k = 0; k < TerraMinerGeometry.FLOWS; k++) {
+                // the intake's lit sides, each lower than the one before
+                final int port = fittings.indexOf("port_flow_" + k);
+                assertTrue(port >= 0 && fittings.part(port).anyLit(), name + " intake has lit length " + k);
+                assertEquals(k, TerraMinerGeometry.flowIndex("port_flow_" + k));
+                final float top = fittings.bounds(port)[4];
+                assertTrue(top < above, name + " intake length " + k + " is below the one before");
+                above = top;
+
+                // the belt's lengths, the first of each starting further out than the one before
+                final int item = fittings.indexOf("item_flow_" + k);
+                assertTrue(item >= 0 && fittings.part(item).anyLit(), name + " belt has lit length " + k);
+                final float start = fittings.bounds(item)[5];
+                assertTrue(nearest < 0.0F || start < nearest, name + " belt length " + k + " starts further out than the one before");
+                nearest = start;
+            }
+        }
+        assertEquals(-1, TerraMinerGeometry.flowIndex(TerraMinerGeometry.PORT_MAST));
+        assertEquals(-1, TerraMinerGeometry.flowIndex("item_flow_"));
+        // a bright patch passes each length in turn
+        final double step = 1.0 / (TerraMinerGeometry.FLOWS * TerraMinerGeometry.FLOW_SPEED);
+        for (int k = 0; k < TerraMinerGeometry.FLOWS; k++) {
+            assertEquals(1.0F, TerraMinerGeometry.flowLevel(k, k * step), 1.0e-4F, "length " + k + " is brightest in its turn");
+            assertTrue(TerraMinerGeometry.flowLevel(k, (k + 1.5) * step) < 0.3F, "length " + k + " dims after its turn");
+        }
     }
 
     /** One coordinate (0 x, 1 y, 2 z) of one corner of a quad, in the part's own space. */

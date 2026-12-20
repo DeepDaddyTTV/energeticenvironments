@@ -21,6 +21,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -41,11 +42,9 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
     /** The near white at the heart of each tier's laser. */
     private static final int[] HOT_COLOURS = {0xFFFBE0, 0xF1FFD9, 0xD5FFFF, 0xFFF0D9, 0xFFECFF};
     private static final int WHITE = 0xFFFFFFFF;
-    /** Mk V's polar jet ends here when no power socket is loaded, in model units on the moving body, and its width. */
+    /** Mk V's polar jet ends here when no power intake is loaded, in model units on the moving body, and its width. */
     private static final float JET_TO = 23.9F;
     private static final float JET_WIDTH = 0.15F;
-    /** The power socket and item hatch share one texture; its lit pixels are white and take the tier's colour. */
-    private static final String FITTINGS_TEXTURE = "terra_miner_fittings";
 
     public TerraMinerControllerRenderer(final BlockEntityRendererProvider.Context context) {}
 
@@ -128,17 +127,22 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         final int colour = TIER_COLOURS[state.tier - 1];
         final int hot = HOT_COLOURS[state.tier - 1];
 
-        // the power socket stands still on top, its mast rides on the lifting body; the item hatch sits at the front
-        final MachineModel fittings = MachineModels.get(TerraMinerGeometry.fittingsName(state.tier)).orElse(null);
+        // the power intake stands still on top, its mast rides on the lifting body; the item output is on the ground at
+        // the front. Their texture is painted in the tier's colours; its lit pixels are white and take the tier's colour.
+        final String fittingsName = TerraMinerGeometry.fittingsName(state.tier);
+        final MachineModel fittings = MachineModels.get(fittingsName).orElse(null);
         float jetTo = Float.NaN;
         if (fittings != null) {
-            final RenderType fitPainted = RenderTypes.entityCutout(MachineModels.texture(FITTINGS_TEXTURE));
-            final RenderType fitGlowing = RenderTypes.entityTranslucentEmissive(MachineModels.glowTexture(FITTINGS_TEXTURE));
+            final RenderType fitPainted = RenderTypes.entityCutout(MachineModels.texture(fittingsName));
+            final RenderType fitGlowing = RenderTypes.entityTranslucentEmissive(MachineModels.glowTexture(fittingsName));
             final float lift = model.bodyLift(pose);
-            final int tint = 0xFF000000 | colour;
             for (int i = 0; i < fittings.partCount(); i++) {
                 final MachineModel.Part part = fittings.part(i);
                 final float[] quads = part.quads();
+                // a run of light: each length of it glows in turn
+                final int flow = TerraMinerGeometry.flowIndex(part.name());
+                final float level = flow < 0 ? 1.0F : TerraMinerGeometry.flowLevel(flow, seconds);
+                final int tint = ARGB.color(Math.round(255.0F * level), colour);
                 poseStack.pushPose();
                 if (TerraMinerGeometry.ridesOnBody(part.name())) {
                     poseStack.translate(0.0F, lift, 0.0F);
@@ -168,7 +172,7 @@ public final class TerraMinerControllerRenderer implements BlockEntityRenderer<T
         if (body >= 0) {
             pose[body].transformPosition(centre.set(0.0F, TerraMinerGeometry.SINGULARITY_HEIGHT, 0.0F));
             MachineEffects.singularity(poseStack, collector, view, centre.x, centre.y, centre.z, TerraMinerGeometry.SINGULARITY_RADIUS * size(pose[body]), colour, hot, seconds);
-            // the jet runs from the singularity up into the underside of the power socket, which stands still
+            // the jet runs between the singularity and the underside of the power intake, which stands still
             final Vector3f end = Float.isNaN(jetTo) ? pose[body].transformPosition(new Vector3f(0.0F, JET_TO, 0.0F)) : new Vector3f(0.0F, jetTo, 0.0F);
             pose[body].transformPosition(centre.set(0.0F, TerraMinerGeometry.JET_FROM, 0.0F));
             poseStack.pushPose();
