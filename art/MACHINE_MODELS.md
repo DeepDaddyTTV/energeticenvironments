@@ -14,6 +14,6 @@ Each tier folder holds:
 - `*.glb`: the animated model, one unit per block
 - `*.geo.json`, `*.animation.json`, `*.png`: exported geometry, clips, color atlas and emissive atlas
 - `source/`: the Node 24 scripts that generate the tier
-- `build/`: the generated design, motion and atlas data
+- `generated/`: the generated design, motion and atlas data
 
 The game does not read these files. Previews, videos and demo packs are left out.
