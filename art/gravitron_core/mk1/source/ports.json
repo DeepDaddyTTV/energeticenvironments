@@ -1,0 +1,49 @@
+{
+  "tier": 1,
+  "units": "blocks",
+  "origin": "ground center",
+  "axes": [
+    "+X east",
+    "+Y up",
+    "+Z south"
+  ],
+  "front": "north",
+  "receiver_translation": "Add the levitation group Y offset in blocks to receiver_at_rest.",
+  "stabilizers": [
+    {
+      "projector": "projector_01",
+      "laser": "beam_01",
+      "outward_normal": [
+        0.0,
+        0,
+        -1.0
+      ],
+      "input": {
+        "cube": "Input 01",
+        "face_center": [
+          0.12232,
+          0.223095,
+          -0.4611325
+        ]
+      },
+      "output": {
+        "cube": "Output 01",
+        "face_center": [
+          -0.12232,
+          0.223095,
+          -0.4611325
+        ]
+      },
+      "emitter": [
+        0.0,
+        0.471905,
+        0.0
+      ],
+      "receiver_at_rest": [
+        0.0,
+        1.46,
+        0.0
+      ]
+    }
+  ]
+}

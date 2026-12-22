@@ -1,0 +1,189 @@
+{
+  "tier": 3,
+  "units": "blocks",
+  "origin": "ground center",
+  "axes": [
+    "+X east",
+    "+Y up",
+    "+Z south"
+  ],
+  "front": "north",
+  "receiver_translation": "Add the levitation group Y offset in blocks to receiver_at_rest.",
+  "stabilizers": [
+    {
+      "projector": "projector_01",
+      "laser": "beam_01",
+      "outward_normal": [
+        0.0,
+        0,
+        -1.0
+      ],
+      "input": {
+        "cube": "Input 01",
+        "face_center": [
+          0.143088,
+          0.260973,
+          -0.5394255
+        ]
+      },
+      "output": {
+        "cube": "Output 01",
+        "face_center": [
+          -0.143088,
+          0.260973,
+          -0.5394255
+        ]
+      },
+      "emitter": [
+        0.0,
+        0.552027,
+        0.0
+      ],
+      "receiver_at_rest": [
+        0.0,
+        2.829,
+        0.0
+      ]
+    },
+    {
+      "projector": "projector_02",
+      "laser": "beam_02",
+      "outward_normal": [
+        0.707106781,
+        0,
+        0.707106781
+      ],
+      "input": {
+        "cube": "Input 02",
+        "face_center": [
+          3.79549288,
+          0.260973,
+          3.99784987
+        ]
+      },
+      "output": {
+        "cube": "Output 02",
+        "face_center": [
+          3.99784987,
+          0.260973,
+          3.79549288
+        ]
+      },
+      "emitter": [
+        3.51523994,
+        0.552027,
+        3.51523994
+      ],
+      "receiver_at_rest": [
+        1.12429978,
+        3.15,
+        1.12429978
+      ]
+    },
+    {
+      "projector": "projector_03",
+      "laser": "beam_03",
+      "outward_normal": [
+        0.707106781,
+        0,
+        -0.707106781
+      ],
+      "input": {
+        "cube": "Input 03",
+        "face_center": [
+          3.99784987,
+          0.260973,
+          -3.79549288
+        ]
+      },
+      "output": {
+        "cube": "Output 03",
+        "face_center": [
+          3.79549288,
+          0.260973,
+          -3.99784987
+        ]
+      },
+      "emitter": [
+        3.51523994,
+        0.552027,
+        -3.51523994
+      ],
+      "receiver_at_rest": [
+        1.12429978,
+        3.15,
+        -1.12429978
+      ]
+    },
+    {
+      "projector": "projector_04",
+      "laser": "beam_04",
+      "outward_normal": [
+        -0.707106781,
+        0,
+        -0.707106781
+      ],
+      "input": {
+        "cube": "Input 04",
+        "face_center": [
+          -3.79549288,
+          0.260973,
+          -3.99784987
+        ]
+      },
+      "output": {
+        "cube": "Output 04",
+        "face_center": [
+          -3.99784987,
+          0.260973,
+          -3.79549288
+        ]
+      },
+      "emitter": [
+        -3.51523994,
+        0.552027,
+        -3.51523994
+      ],
+      "receiver_at_rest": [
+        -1.12429978,
+        3.15,
+        -1.12429978
+      ]
+    },
+    {
+      "projector": "projector_05",
+      "laser": "beam_05",
+      "outward_normal": [
+        -0.707106781,
+        0,
+        0.707106781
+      ],
+      "input": {
+        "cube": "Input 05",
+        "face_center": [
+          -3.99784987,
+          0.260973,
+          3.79549288
+        ]
+      },
+      "output": {
+        "cube": "Output 05",
+        "face_center": [
+          -3.79549288,
+          0.260973,
+          3.99784987
+        ]
+      },
+      "emitter": [
+        -3.51523994,
+        0.552027,
+        3.51523994
+      ],
+      "receiver_at_rest": [
+        -1.12429978,
+        3.15,
+        1.12429978
+      ]
+    }
+  ]
+}

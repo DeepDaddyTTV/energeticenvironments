@@ -1,0 +1,119 @@
+{
+  "tier": 2,
+  "units": "blocks",
+  "origin": "ground center",
+  "axes": [
+    "+X east",
+    "+Y up",
+    "+Z south"
+  ],
+  "front": "north",
+  "receiver_translation": "Add the levitation group Y offset in blocks to receiver_at_rest.",
+  "stabilizers": [
+    {
+      "projector": "projector_01",
+      "laser": "beam_01",
+      "outward_normal": [
+        0.0,
+        0,
+        -1.0
+      ],
+      "input": {
+        "cube": "Input 01",
+        "face_center": [
+          0.127512,
+          0.2325645,
+          -0.48070575
+        ]
+      },
+      "output": {
+        "cube": "Output 01",
+        "face_center": [
+          -0.127512,
+          0.2325645,
+          -0.48070575
+        ]
+      },
+      "emitter": [
+        0.0,
+        0.4919355,
+        0.0
+      ],
+      "receiver_at_rest": [
+        0.0,
+        1.8606,
+        0.0
+      ]
+    },
+    {
+      "projector": "projector_02",
+      "laser": "beam_02",
+      "outward_normal": [
+        1.0,
+        0,
+        0.0
+      ],
+      "input": {
+        "cube": "Input 02",
+        "face_center": [
+          2.48070575,
+          0.2325645,
+          0.127512
+        ]
+      },
+      "output": {
+        "cube": "Output 02",
+        "face_center": [
+          2.48070575,
+          0.2325645,
+          -0.127512
+        ]
+      },
+      "emitter": [
+        2.0,
+        0.4919355,
+        0.0
+      ],
+      "receiver_at_rest": [
+        0.798,
+        2.135,
+        0.0
+      ]
+    },
+    {
+      "projector": "projector_03",
+      "laser": "beam_03",
+      "outward_normal": [
+        -1.0,
+        0,
+        -0.0
+      ],
+      "input": {
+        "cube": "Input 03",
+        "face_center": [
+          -2.48070575,
+          0.2325645,
+          -0.127512
+        ]
+      },
+      "output": {
+        "cube": "Output 03",
+        "face_center": [
+          -2.48070575,
+          0.2325645,
+          0.127512
+        ]
+      },
+      "emitter": [
+        -2.0,
+        0.4919355,
+        0.0
+      ],
+      "receiver_at_rest": [
+        -0.798,
+        2.135,
+        0.0
+      ]
+    }
+  ]
+}
