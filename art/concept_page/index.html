@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terra Miner Mk II to IV concepts</title>
+<meta name="claude:search" content="Animated 3D models of the five Quantum Extractor multiblock machines, which pull items out of the void, Mk I to Mk V, for the Energetic Environments Minecraft mod. Pick a tier or the size line-up, drag to orbit and zoom, and watch each machine lift on its hydraulic supports, charge its lens and fire its mining laser. A dark page with a pixel-textured voxel look; the tiers are 5, 7, 15, 19 and 25 blocks wide. A Blueprints switch shows the block layouts built in the test world, in placeholder blocks with a colour key, and a Build switch shows each machine forming in the world from those blocks: parts unfold, the legs swing down and plant, the item hatch, pipe and power intake fold out of the body, and it powers on. Every tier carries a power intake on top, with light running down into it, an item output built in at its front, a small module round the laser's ground point with a coupled pipe out to an armoured hatch, and a short lit lip under the lens that the laser comes out of. A Machine switch opens a second section, the five Dyson Arrays, the solar arrays (Tier 1 to Tier 5, 5, 7, 15, 19 and 25 blocks wide): each starts folded with its base showing, unfolds, swings east and tracks the sun through a compressed day, folds away on request, and can be aimed by hand, with Tier 4's two half-octagon banks tilting separately. A third section shows the five Gravitron Cores, the energy storage (Mk I to Mk V, 5, 7, 15, 19 and 25 blocks wide): a core of energy inside turning rings, floating on lasers from armoured stabilizers on the ground, with a miniature star in Mk IV and a black hole in Mk V.">
+<style>
+  :root { --ground:#04101f; --panel:rgba(6,20,42,.78); --line:rgba(66,255,255,.22); --ink:#e8f4ff; --dim:#8fa9c7; --cyan:#42ffff; --yellow:#ffd93b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--ground); color:var(--ink); font:14px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif; overflow:hidden; }
+  #view { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  header { position:fixed; left:16px; top:14px; pointer-events:none; }
+  header .kicker { font:600 11px/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.18em; text-transform:uppercase; color:var(--cyan); }
+  header h1 { margin:6px 0 4px; font:700 22px/1.1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.01em; }
+  header p { margin:0; color:var(--dim); font-size:12.5px; }
+  .bar { position:fixed; left:12px; right:12px; bottom:12px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; backdrop-filter:blur(8px); }
+  .group { display:flex; align-items:center; gap:6px; }
+  .group > span { color:var(--dim); font:600 11px/1 ui-monospace,Menlo,Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; margin-right:2px; }
+  button { font:600 12.5px/1 Inter,system-ui,sans-serif; color:var(--ink); background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.14); border-radius:7px; padding:8px 11px; cursor:pointer; }
+  button:hover { background:rgba(255,255,255,.1); }
+  button:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+  button[aria-pressed="true"] { background:rgba(66,255,255,.16); border-color:var(--cyan); color:#fff; }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:7px; vertical-align:-1px; box-shadow:0 0 0 1px rgba(232,244,255,.55); }
+  .hint { margin-left:auto; color:var(--dim); font-size:12px; }
+  #key { position:fixed; right:12px; top:14px; padding:10px 12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; font-size:12.5px; line-height:1.6; backdrop-filter:blur(8px); }
+  #key b { display:block; margin-bottom:2px; color:var(--cyan); font-weight:600; }
+  #key[hidden] { display:none; }
+  #fail { position:fixed; inset:0; display:none; place-items:center; padding:24px; text-align:center; color:var(--dim); }
+  @media (max-width:640px){ header h1{font-size:18px} .hint{display:none} }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the Quantum Extractor, Dyson Array and Gravitron Core tiers"></canvas>
+<header>
+  <div class="kicker">Energetic Environments · concept</div>
+  <h1 id="title">Quantum Extractor Mk II</h1>
+  <p id="sub"></p>
+</header>
+<div class="bar" role="toolbar" aria-label="Mockup options">
+  <div class="group" id="tier"><span>Tier</span>
+    <button data-tier="1" aria-pressed="false">Mk I</button>
+    <button data-tier="2" aria-pressed="true">Mk II</button>
+    <button data-tier="3" aria-pressed="false">Mk III</button>
+    <button data-tier="4" aria-pressed="false">Mk IV</button>
+    <button data-tier="5" aria-pressed="false">Mk V</button>
+    <button data-tier="all" aria-pressed="false">Line-up</button>
+  </div>
+  <div class="group">
+    <button id="guide" aria-pressed="true">Scale guide</button>
+    <button id="pulse" aria-pressed="true">Laser pulse</button>
+    <button id="spin" aria-pressed="true">Auto rotate</button>
+    <button id="rgb" aria-pressed="false" title="Mk V cycles through every colour, like an RGB light">Mk V RGB</button>
+    <button id="bp" aria-pressed="false" title="Show the builds placed in the test world, in placeholder blocks">Blueprints</button>
+    <button id="build" aria-pressed="false" title="Watch each machine form from the blocks of its build, then power on">Build</button>
+  </div>
+  <div class="hint">Drag to orbit · scroll to zoom</div>
+</div>
+<div id="key" hidden></div>
+<div id="fail">This mockup needs WebGL, which this browser did not provide.</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

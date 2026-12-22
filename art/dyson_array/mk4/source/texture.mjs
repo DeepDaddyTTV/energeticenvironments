@@ -19,12 +19,9 @@ export function atlas(cubes,tier){
  const solids=['cyan','lit','hot','warm','scarlet','void','violet','photon','amber','dusk','glass','soft','neon','black','bright']
  function tile(m,a,b){
   let w=12,h=12
-
-  if(m.startsWith('pv_')){const [,n,k]=m.split('_');w=+n*18;h=+k*18}
-  else if(m.startsWith('plasma')){w=24;h=10}
-  else if(m==='disk'){w=38;h=14}
-  else if(m==='laser'){w=12;h=16}
-  else if(m==='deck')w=h=40
+  if(m.startsWith('pv_')){
+   const [,n,k]=m.split('_');w=+n*(tier===2||tier===3?48:tier===4?28:18);h=+k*(tier===2?48:tier===3?36:tier===4?28:18)
+  }else if(m==='deck')w=h=40
   else if(['pin','display','hatch','crest','target'].includes(m))w=h=16
   else if(solids.includes(m))w=h=4
   else if(a/b>3){w=20;h=5}else if(b/a>3){h=20;w=5}
@@ -46,7 +43,7 @@ export function atlas(cubes,tier){
  const entries=[...bank.values()].sort((a,b)=>b.uv[3]-a.uv[3]||b.uv[2]-a.uv[2])
  for(const {m,uv} of entries){
   const [,,w,h]=uv
-  if(u+w>=256){v+=r+2;u=1;r=0}
+  if(u+w>=256){if(tier===4){if(v===1){u=115;v=43}else{v+=r+2;u=115}}else{v+=r+2;u=1;r=0}r=0}
   if(v+h>=256)throw Error('Atlas overflow '+m+' '+v)
   uv[0]=u;uv[1]=v;r=Math.max(h,r)
   for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){
@@ -58,33 +55,73 @@ export function atlas(cubes,tier){
     rgba.set([...rgb,255],k);if(e)mask.set([...rgb,e],k)
    }
    const glow=(s,e=255)=>col(s,0,e),edgeLight=(base,s=24)=>col(base,d?grain:litSide?s:-s)
-   if(m.startsWith('plasma')){
-    const lane=+m.slice(6)
-    const hash=(x,y)=>{const z=Math.sin(x*19.23+y*41.65+tier*32.5+lane*1.7)*2048;return z-Math.floor(z)}
-    const X=x+5*lane,Y=y+lane*7
-    const wave=Math.sin(X*.27+Math.sin(Y*.49))+Math.sin(X*.43-Y*.21)+.63*Math.cos(X*.26+Y*.57)
-    const lava=[0x8f0a01,0xbb1601,0xe23701,0xfd4b01,0xff8202,0xffb415,0xffe750,0xfffbd8]
-    const jewel=[[],[0x8b0d00,0xb32109,0xe62f02,0xfa5101,0xff7602,0xffbf12,0xffdc43,0xffed8a],[0x002573,0x0032a5,0x005bc8,0x007ad1,0x00aff5,0x0dedff,0x89faff,0xecffff],[0x430183,0x5b08b2,0x7a0eb5,0x9613da,0xc62bee,0xfc54ff,0xff92ff,0xffd0ff],lava][tier]
-    const heat=tier===4?wave*1.32+2.83+hash(x,y)*1.41-.7:wave*.81+1.81+.38*hash(x,y)
-    const flare=Math.abs(Math.sin((Y+2*Math.cos(X*.28))*.44)+Math.sin((x+Math.sin(Y*.83))*.29))
-    const N=hash(y+31,x-5)>(tier===4?.976:.995)?7:flare<(tier===4?.085:.028)?6:Math.min(7,Math.max(0,Math.floor(heat)))
-    glow(jewel[N],Math.min(255,136+N*18))
-    continue
-   }
-   if(m==='disk'){
-    const off=Math.floor(1.4*Math.cos((x+1.2*y)*.38)+.73*Math.sin(x*.46))
-    const seq=[0x450c68,0x72168e,0xdc3897,0x8726a2,0x970a62,0xea5e97,0xc71762,0x97265a,0xff80af,0xfe59a1,0xe045be,0x61178d,0x812196,0x370a54,0x330849,0x4c1462]
-    glow(seq[(y+off+16)%16],205);continue
-   }
-   if(m==='laser'){
-    const core=dx>=4
-    glow(core?bright:dx===3?hot:dx?active:tint,core?255:dx?216:136);continue
-   }
-
    if(m.startsWith('pv_')){
+    if(tier===4){
+    // Both halves share this one uninterrupted, mirror-symmetric 4 by 8 print.
+    const side=28,xx=Math.min(x,w-1-x),sx=xx%side,sy=y%side
+    const px=Math.min(sx,side-sx),py=Math.min(sy,side-sy),near=px+py
+    const lane=Math.floor(xx/side),row=Math.floor(y/side)
+    const bias=[0,5,-6,3,-2,6,-3,1][(row+3*lane)%8]
+    const glint=(xx+Math.floor(y*.74)+33)%109, sky=glint<2?24:glint<6?16:glint<15?9:glint===18?12:glint>99?3:0
+    const grain=((Math.floor((xx+y)/6)*5+Math.floor((3*xx-y+300)/8)*13)%9)-4
+    const shimmer=bias+sky+grain+(sy%3===1?10:0)
+    const spine=w/2-1-xx
+    if(spine<1)glow(py<2?0xfff6c8:0xffbc39,136)
+    else if(spine<2)col(0x784b25)
+    else if(near<2)col(0xffdfa5)
+    else if(near===2)col(0xe8a249)
+    else if(near===3)col(0x091441)
+    else if(py===0&&y%56===0)col(0xc9dcff)
+    else if(!px||!py)col(0x7f9fdf)
+    else if(px===1||py===1)col(0x081d63)
+    else if(sx===7||sx===14||sx===21)col(py<4?0x9ebcff:0x294fb5,shimmer)
+    else if(px===2||py===2)col(0x1e45ad,shimmer)
+    else col(0x0c2e92,shimmer+(sx>14?4:0))
+    continue
+    }
+    if(tier===2||tier===3){
+     // Each T2 bank prints two columns and four rows under a single continuous cover.
+     const rowHeight=h/4, mid=w/(tier===3?4:2)
+     const row=Math.floor(y/rowHeight),colIndex=Math.floor(x/mid)
+     const s=x%mid,t=y%rowHeight,ex=Math.min(s,mid-s),ez=Math.min(t,rowHeight-t)
+     const group=y%(2*rowHeight),split=Math.min(group,rowHeight*2-group)
+     const blue=tier===4?0x103196:tier===3?0x192f93:0x0b338e, trace=tier===4?0x88a4eb:0x81acdc
+     const level=[1,-5,4,-2,-6,6,0,-4][(row+colIndex*3)%8]
+     const finger=tier===2||tier===3?(s+4)%8:(s+4)%Math.round(mid/4), stripe=(x+Math.floor(y*.7)+9)%106
+     const flare=stripe<3?26:stripe<10?15:stripe<20?11:stripe<26?7:stripe===31?13:stripe>94?3:0
+     const crystal=(Math.floor((x+2*y)/11)*7+Math.floor((2*x-y+300)/7)*19)%11-5
+     if(tier===2||tier===3){
+      // Printed silver grid, corner contacts, metallization fingers, and a continuous film glint.
+      const gap=Math.min(ex,ez), corner=ex+ez
+      if(corner<=2)col(0xb4f3ff)
+      else if(corner<5)col(corner===3?0x51a4e5:0x112655)
+      else if(ex===0||ez===0)col(0xaac7ef)
+      else if(gap===1)col((s===1||t===1)?0x577ec2:0x4063a1)
+      else if(corner<8)col(corner===7?0x4979c6:0x0c1b44)
+      else if(gap===2)col(0x0b225c)
+      else if(finger===0&&ez<6)col(0x92d8fd)
+      else if(finger===0)col(blue,33+level+flare)
+      else if(gap===3)col(blue,level+flare+((s===3||t===3)?28:-12))
+      else col(blue,level+flare+crystal+(t%3===1?13:0)+(s<mid*.5?3:-3))
+      continue
+     }
+     if(split<=3&&y>3&&y<h-4){
+      if(ex<=2)col(tier===2?0x8af4ff:0xffcb54)
+      else col(split<=1?(tier===4?0xe0dfdf:0xaccaed):split===2?0x334c7b:0x102145)
+     }
+     else if(ex+ez<3)col(ex+ez<=1?0xe9efff:0x91b1de)
+     else if(ex+ez===3)col(0x0b1949)
+     else if(s===0||t===0)col(trace,20)
+     else if(ex===1||ez===1)col(trace,-32)
+     else if(ex===2||ez===2)col(s===2||t===2?0x2546a0:0x0b1b59)
+     else if(finger===0&&ez<=3)col(tier===4?0xffdb84:0xc4e4ff)
+     else if(finger===0)col(blue,25+flare)
+     else col(blue,level+flare+crystal+(t%3===1?12:0)+(s<mid*.5?2:-1))
+     continue
+    }
     // The silver print sits beneath continuous blue glass. No geometry per cell.
     const sx=x%18,sy=y%18,c=Math.floor(x/18),q=Math.floor(y/18),sx1=Math.min(sx,18-sx),sy1=Math.min(sy,18-sy)
-    const blue=[0,0x102678,0x0c307e,0x172a88,0x0b3096,(m==='pv_2_3'?0x0b449a:0x291584)][tier]
+    const blue=[0,0x102678,0x0c307e,0x172a88,0x0b3096,0x1e1888][tier]
     const trace=[0,0x8d9cce,0x789bd8,0x949de4,0x8eadea,0xa39de8][tier]
     const shift=((c*19+q*29+q*c*7+tier)%9-4)*2
     const band=(x+Math.floor(y*.74)+7*tier)%88
@@ -102,14 +139,6 @@ export function atlas(cubes,tier){
     continue
    }
    switch(m){
-    case 'vacuum':col(0x04010a,Math.min(0,grain));break
-    case 'umbra':col(0x10061c,grain*.33);break
-    case 'dawn':glow(0xff60a4);break
-    case 'magenta':glow(0xae24ff);break
-    case 'light':glow(0xfff5ff);break
-    case 'helium':glow(0xff5918);break
-    case 'tide':glow(0x4297ff);break
-    case 'laser_blue':glow(dx>3?0xe7ffff:dx>1?0x5fe9ff:0x2265db);break
     case 'laminate':{
      if(!dy)col(y?0x0b153b:0x3954ab)
      else if(dx===1&&dy===1)col(0x899ad2)
@@ -179,8 +208,8 @@ export function atlas(cubes,tier){
   c.uv.up=[x+a*w,y+b*h,(d-a)*w,(e-b)*h].map(v=>Math.round(v*1e6)/1e6)
   delete c.window
  }
- writeFileSync('assets/dyson_array.png',png(rgba))
- writeFileSync('assets/dyson_array_emissive.png',png(mask))
+ writeFileSync('assets/solar_array.png',png(rgba))
+ writeFileSync('assets/solar_array_emissive.png',png(mask))
  writeFileSync('build/tiles.json',JSON.stringify(Object.fromEntries(bank)))
  console.log(bank.size,'patches, last row',v+r)
 }
